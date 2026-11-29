@@ -11,6 +11,8 @@ from nav_msgs.msg import Odometry
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
 
+KINEMATIC = 0
+DYNAMIC = 1
 
 def yaw_to_quat(yaw: float):
     half = 0.5 * yaw
@@ -21,13 +23,19 @@ class MujocoNuevoBridge(Node):
     def __init__(self):
         super().__init__("mujoco_nuevo_bridge")
 
-        default_model_path = os.path.join(
+        kinematic_model_path = os.path.join(
             get_package_share_directory("mujoco_nuevo_bridge"),
             "models",
-            "nuevo_robot.xml",
+            "kinematic_nuevo_robot.xml",
+        )
+        dynamic_model_path = os.path.join(
+            get_package_share_directory("mujoco_nuevo_bridge"),
+            "models",
+            "dynamic_nuevo_robot.xml",
         )
 
-        self.declare_parameter("model_path", default_model_path)
+        self.declare_parameter("model_type", KINEMATIC)
+        self.declare_parameter("model_path", kinematic_model_path)
         self.declare_parameter("wheel_radius", 0.05)
         self.declare_parameter("wheel_separation", 0.28)
         self.declare_parameter("cmd_timeout", 0.5)
@@ -41,6 +49,8 @@ class MujocoNuevoBridge(Node):
         self.model = mujoco.MjModel.from_xml_path(model_path)
         self.data = mujoco.MjData(self.model)
 
+        self.dt = self.model.opt.timestep
+
         self.left_act_id = mujoco.mj_name2id(
             self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, "left_wheel_vel"
         )
@@ -50,6 +60,19 @@ class MujocoNuevoBridge(Node):
         self.base_body_id = mujoco.mj_name2id(
             self.model, mujoco.mjtObj.mjOBJ_BODY, "base_link"
         )
+        self.base_free_id = mujoco.mj_name2id(
+            self.model, mujoco.mjtObj.mjOBJ_JOINT, "base_free"
+        )
+
+        # qpos addresses
+        self.base_body_qpos_adr = self.model.jnt_qposadr[self.base_free_id]
+        # TODO: wheel_l_qpos_adr = self.model.jnt_qposadr[wheel_l_id]
+        # TODO: wheel_r_qpos_adr = self.model.jnt_qposadr[wheel_r_id]
+
+        # Initial state
+        self.x, self.y, self.z = self.model.qpos0[self.base_body_qpos_adr : self.base_body_qpos_adr + 3]
+        qw, qx, qy, qz = self.model.qpos0[self.base_body_qpos_adr + 3 : self.base_body_qpos_adr + 7]
+        self.theta = math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy**2 + qz**2)) 
 
         # Command state
         self.target_v = 0.0
@@ -82,6 +105,23 @@ class MujocoNuevoBridge(Node):
             self.data.ctrl[self.left_act_id] = omega_l
         if self.right_act_id >= 0:
             self.data.ctrl[self.right_act_id] = omega_r
+
+    def compute_kinematics(self):
+        self.x += self.target_v * math.cos(self.theta) * self.dt
+        self.y += self.target_v * math.sin(self.theta) * self.dt
+        self.theta += self.target_w * self.dt
+
+        # Base link position
+        self.data.qpos[self.base_free_id : self.base_free_id + 7] = [
+            self.x,
+            self.y,
+            self.get_parameter("wheel_radius").value,
+            math.cos(self.theta / 2.0),
+            0.0,
+            0.0,
+            math.sin(self.theta / 2.0)
+        ]
+        # TODO: hinge angles for no slip
 
     def publish_sim_state(self):
         sim_time = float(self.data.time)
@@ -146,8 +186,12 @@ def main(args=None):
             loop_start = time.monotonic()
 
             rclpy.spin_once(node, timeout_sec=0.0)
-            node.apply_wheel_velocities()
-            mujoco.mj_step(node.model, node.data)
+            if node.get_parameter("model_type").value == KINEMATIC:
+                node.compute_kinematics()
+                mujoco.mj_forward(node.model, node.data)
+            elif node.get_parameter("model_type").value == DYNAMIC:
+                node.apply_wheel_velocities()
+                mujoco.mj_step(node.model, node.data)
             node.publish_sim_state()
             viewer.sync()
 
