@@ -90,7 +90,7 @@ class MujocoNuevoBridge(Node):
         self.target_w = msg.angular.z
         self.last_cmd_time = self.get_clock().now()
 
-    def apply_wheel_velocities(self):
+    def compute_dynamics(self):
         # Zero commands if /cmd_vel goes stale for safety
         elapsed = (self.get_clock().now() - self.last_cmd_time).nanoseconds * 1e-9
         if elapsed > self.cmd_timeout:
@@ -107,9 +107,16 @@ class MujocoNuevoBridge(Node):
             self.data.ctrl[self.right_act_id] = omega_r
 
     def compute_kinematics(self):
-        self.x += self.target_v * math.cos(self.theta) * self.dt
-        self.y += self.target_v * math.sin(self.theta) * self.dt
-        self.theta += self.target_w * self.dt
+        # Zero commands if /cmd_vel goes stale for safety
+        elapsed = (self.get_clock().now() - self.last_cmd_time).nanoseconds * 1e-9
+        if elapsed > self.cmd_timeout:
+            v, w = 0.0, 0.0
+        else:
+            v, w = self.target_v, self.target_w
+
+        self.x += v * math.cos(self.theta) * self.dt
+        self.y += v * math.sin(self.theta) * self.dt
+        self.theta += w * self.dt
 
         # Base link position
         self.data.qpos[self.base_free_id : self.base_free_id + 7] = [
@@ -190,7 +197,7 @@ def main(args=None):
                 node.compute_kinematics()
                 mujoco.mj_forward(node.model, node.data)
             elif node.get_parameter("model_type").value == DYNAMIC:
-                node.apply_wheel_velocities()
+                node.compute_dynamics()
                 mujoco.mj_step(node.model, node.data)
             node.publish_sim_state()
             viewer.sync()
