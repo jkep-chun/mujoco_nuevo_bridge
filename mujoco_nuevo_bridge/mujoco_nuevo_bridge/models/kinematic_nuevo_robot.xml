@@ -1,4 +1,4 @@
-<mujoco model="nuevo_robot">
+<mujoco model="kinematic_nuevo_robot">
   <option timestep="0.002"/>
 
   <asset>
