@@ -8,6 +8,15 @@ This package provides a bridge node to allow [Project-NUEVO](https://github.com/
 * **External Dependencies:** mujoco
 
 ## Installation & Build
+**Install mujoco**
+```
+pip install --break-system-packages mujoco
+```
+**Build the package**
+```
+colcon build
+```
+
 
 ## Usage
 ```bash
