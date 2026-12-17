@@ -11,14 +11,6 @@ from nav_msgs.msg import Odometry
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
 
-KINEMATIC = 0
-DYNAMIC = 1
-
-def yaw_to_quat(yaw: float):
-    half = 0.5 * yaw
-    return (0.0, 0.0, math.sin(half), math.cos(half))
-
-
 class MujocoNuevoBridge(Node):
     def __init__(self):
         super().__init__("mujoco_nuevo_bridge")
@@ -28,17 +20,11 @@ class MujocoNuevoBridge(Node):
             "models",
             "kinematic_nuevo_robot.xml",
         )
-        dynamic_model_path = os.path.join(
-            get_package_share_directory("mujoco_nuevo_bridge"),
-            "models",
-            "dynamic_nuevo_robot.xml",
-        )
 
-        self.declare_parameter("model_type", KINEMATIC)
         self.declare_parameter("model_path", kinematic_model_path)
         self.declare_parameter("wheel_radius", 0.05)
         self.declare_parameter("wheel_separation", 0.28)
-        self.declare_parameter("cmd_timeout", 0.5)
+        self.declare_parameter("cmd_timeout", 0.4) # TODO: (MED) match with Arduino
 
         model_path = self.get_parameter("model_path").value
         self.wheel_radius = float(self.get_parameter("wheel_radius").value)
@@ -51,12 +37,6 @@ class MujocoNuevoBridge(Node):
 
         self.dt = self.model.opt.timestep
 
-        self.left_act_id = mujoco.mj_name2id(
-            self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, "left_wheel_vel"
-        )
-        self.right_act_id = mujoco.mj_name2id(
-            self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, "right_wheel_vel"
-        )
         self.base_body_id = mujoco.mj_name2id(
             self.model, mujoco.mjtObj.mjOBJ_BODY, "base_link"
         )
@@ -89,22 +69,6 @@ class MujocoNuevoBridge(Node):
         self.target_v = msg.linear.x
         self.target_w = msg.angular.z
         self.last_cmd_time = self.get_clock().now()
-
-    def compute_dynamics(self):
-        # Zero commands if /cmd_vel goes stale for safety
-        elapsed = (self.get_clock().now() - self.last_cmd_time).nanoseconds * 1e-9
-        if elapsed > self.cmd_timeout:
-            v, w = 0.0, 0.0
-        else:
-            v, w = self.target_v, self.target_w
-
-        omega_l = (v - w * (self.wheel_sep * 0.5)) / self.wheel_radius
-        omega_r = (v + w * (self.wheel_sep * 0.5)) / self.wheel_radius
-
-        if self.left_act_id >= 0:
-            self.data.ctrl[self.left_act_id] = omega_l
-        if self.right_act_id >= 0:
-            self.data.ctrl[self.right_act_id] = omega_r
 
     def compute_kinematics(self):
         # Zero commands if /cmd_vel goes stale for safety
@@ -141,6 +105,7 @@ class MujocoNuevoBridge(Node):
         clock_msg.clock.nanosec = nanosec
         self.clock_pub.publish(clock_msg)
 
+        # Publish /odom 
         # Ground-truth pose & twist of base_link from MuJoCo
         pos = self.data.xpos[self.base_body_id]
         quat = self.data.xquat[self.base_body_id]  # (w, x, y, z)
@@ -172,7 +137,6 @@ class MujocoNuevoBridge(Node):
         odom.pose.pose.orientation.z = float(qz)
         odom.pose.pose.orientation.w = float(qw)
 
-        # Body-frame linear & angular velocity from cvel (6-vector: angular, linear)
         cvel = self.data.cvel[self.base_body_id]
         odom.twist.twist.angular.x = float(cvel[0])
         odom.twist.twist.angular.y = float(cvel[1])
@@ -193,12 +157,8 @@ def main(args=None):
             loop_start = time.monotonic()
 
             rclpy.spin_once(node, timeout_sec=0.0)
-            if node.get_parameter("model_type").value == KINEMATIC:
-                node.compute_kinematics()
-                mujoco.mj_forward(node.model, node.data)
-            elif node.get_parameter("model_type").value == DYNAMIC:
-                node.compute_dynamics()
-                mujoco.mj_step(node.model, node.data)
+            node.compute_kinematics()
+            mujoco.mj_forward(node.model, node.data)
             node.publish_sim_state()
             viewer.sync()
 
