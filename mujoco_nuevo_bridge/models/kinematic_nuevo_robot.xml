@@ -1,5 +1,5 @@
 <mujoco model="kinematic_nuevo_robot">
-  <option timestep="0.002"/>
+  <option timestep="0.01"/>
 
   <asset>
     <!-- Texture and material settings for minimal rendering overhead -->
