@@ -105,6 +105,7 @@ class MujocoNuevoBridge(Node):
         clock_msg.clock.nanosec = nanosec
         self.clock_pub.publish(clock_msg)
 
+        # Publish /odom 
         # Ground-truth pose & twist of base_link from MuJoCo
         pos = self.data.xpos[self.base_body_id]
         quat = self.data.xquat[self.base_body_id]  # (w, x, y, z)
@@ -136,7 +137,6 @@ class MujocoNuevoBridge(Node):
         odom.pose.pose.orientation.z = float(qz)
         odom.pose.pose.orientation.w = float(qw)
 
-        # Body-frame linear & angular velocity from cvel (6-vector: angular, linear)
         cvel = self.data.cvel[self.base_body_id]
         odom.twist.twist.angular.x = float(cvel[0])
         odom.twist.twist.angular.y = float(cvel[1])
