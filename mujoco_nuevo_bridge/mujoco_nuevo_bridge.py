@@ -10,6 +10,18 @@ from geometry_msgs.msg import Twist, TransformStamped
 from nav_msgs.msg import Odometry
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
+from builtin_interfaces.msg import Time
+from bridge_interfaces.msg import SensorKinematics
+from bridge.ros_conversions import to_sensor_kinematics
+
+def _yaw_to_quat(yaw: float):
+    half = 0.5 * yaw
+    return (0.0, 0.0, math.sin(half), math.cos(half))
+
+def _quat_to_yaw(qw: float, qx: float, qy: float, qz: float) -> float:
+    siny_cosp = 2.0 * (qw * qz + qx * qy)
+    cosy_cosp = 1.0 - 2.0 * (qy * qy + qz * qz)
+    return float(math.atan2(siny_cosp, cosy_cosp))
 
 class MujocoNuevoBridge(Node):
     def __init__(self):
@@ -65,6 +77,8 @@ class MujocoNuevoBridge(Node):
         self.clock_pub = self.create_publisher(Clock, "/clock", 10)
         self.tf_broadcaster = TransformBroadcaster(self)
 
+        self.sensor_kinematics_pub = self.create_publisher(SensorKinematics, "/sensor_kinematics", 10)
+
     def cmd_vel_callback(self, msg: Twist):
         self.target_v = msg.linear.x
         self.target_w = msg.angular.z
@@ -92,12 +106,12 @@ class MujocoNuevoBridge(Node):
             0.0,
             math.sin(self.theta / 2.0)
         ]
+        self.data.time += self.dt
         # TODO: hinge angles for no slip
 
     def publish_sim_state(self):
         sim_time = float(self.data.time)
-        sec = int(sim_time)
-        nanosec = int((sim_time - sec) * 1e9)
+        sec, nanosec = divmod(round(sim_time * 1e9), 1_000_000_000)
 
         # Publish /clock
         clock_msg = Clock()
@@ -145,6 +159,21 @@ class MujocoNuevoBridge(Node):
         odom.twist.twist.linear.y = float(cvel[4])
         odom.twist.twist.linear.z = float(cvel[5])
         self.odom_pub.publish(odom)
+
+        # Publish /sensor_kinematics
+        # Assumes units in MM
+        # Since MuJoCo works in M, must convert
+        sensor_kinematics_data = {
+            "x": float(pos[0]) * 1e3,
+            "y": float(pos[1]) * 1e3,
+            "theta": _quat_to_yaw(qw=qw, qx=qx, qy=qy, qz=qz),
+            "vx": float(cvel[3]) * 1e3,
+            "vy": float(cvel[4]) * 1e3,
+            "vTheta": float(cvel[2]),
+            "timestamp": int(sim_time * 1e6) & 0xFFFFFFFF,
+        }
+        sensor_kinematics = to_sensor_kinematics(data=sensor_kinematics_data, stamp=clock_msg.clock)
+        self.sensor_kinematics_pub.publish(sensor_kinematics)
 
 
 def main(args=None):
