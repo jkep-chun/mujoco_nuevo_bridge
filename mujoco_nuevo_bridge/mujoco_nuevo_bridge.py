@@ -49,6 +49,7 @@ class MujocoNuevoBridge(Node):
 
         self.dt = self.model.opt.timestep
 
+        # TODO: Differentiate between each of these, and their purposes
         self.base_body_id = mujoco.mj_name2id(
             self.model, mujoco.mjtObj.mjOBJ_BODY, "base_link"
         )
@@ -56,6 +57,8 @@ class MujocoNuevoBridge(Node):
             self.model, mujoco.mjtObj.mjOBJ_JOINT, "base_free"
         )
 
+        # qvel addresses
+        self.base_body_dof_adr = self.model.jnt_dofadr[self.base_free_id]
         # qpos addresses
         self.base_body_qpos_adr = self.model.jnt_qposadr[self.base_free_id]
         # TODO: wheel_l_qpos_adr = self.model.jnt_qposadr[wheel_l_id]
@@ -86,6 +89,7 @@ class MujocoNuevoBridge(Node):
 
     def compute_kinematics(self):
         # Zero commands if /cmd_vel goes stale for safety
+        # TODO: Match timeout with actual Arduino
         elapsed = (self.get_clock().now() - self.last_cmd_time).nanoseconds * 1e-9
         if elapsed > self.cmd_timeout:
             v, w = 0.0, 0.0
@@ -106,6 +110,17 @@ class MujocoNuevoBridge(Node):
             0.0,
             math.sin(self.theta / 2.0)
         ]
+
+        # Base link velocity
+        self.data.qvel[self.base_body_dof_adr : self.base_body_dof_adr + 6] = [
+            v * math.cos(self.theta),
+            v * math.sin(self.theta),
+            0.0,
+            0.0,
+            0.0,
+            w
+        ]
+
         self.data.time += self.dt
         # TODO: hinge angles for no slip
 
@@ -163,13 +178,15 @@ class MujocoNuevoBridge(Node):
         # Publish /sensor_kinematics
         # Assumes units in MM
         # Since MuJoCo works in M, must convert
+        lin_vel = self.data.sensor("body_lin_vel").data
+        ang_vel = self.data.sensor("body_ang_vel").data
         sensor_kinematics_data = {
             "x": float(pos[0]) * 1e3,
             "y": float(pos[1]) * 1e3,
             "theta": _quat_to_yaw(qw=qw, qx=qx, qy=qy, qz=qz),
-            "vx": float(cvel[3]) * 1e3,
-            "vy": float(cvel[4]) * 1e3,
-            "vTheta": float(cvel[2]),
+            "vx": lin_vel[0] * 1e3,
+            "vy": 0.0, # Should be zero
+            "vTheta": ang_vel[2],
             "timestamp": int(sim_time * 1e6) & 0xFFFFFFFF,
         }
         sensor_kinematics = to_sensor_kinematics(data=sensor_kinematics_data, stamp=clock_msg.clock)
