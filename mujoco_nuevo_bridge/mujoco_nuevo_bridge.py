@@ -30,7 +30,7 @@ class MujocoNuevoBridge(Node):
         kinematic_model_path = os.path.join(
             get_package_share_directory("mujoco_nuevo_bridge"),
             "models",
-            "kinematic_nuevo_robot.xml",
+            "nuevo_robot.xml",
         )
 
         self.declare_parameter("model_path", kinematic_model_path)
@@ -101,10 +101,10 @@ class MujocoNuevoBridge(Node):
         self.theta += w * self.dt
 
         # Base link position
-        self.data.qpos[self.base_free_id : self.base_free_id + 7] = [
+        self.data.qpos[self.base_body_qpos_adr : self.base_body_qpos_adr + 7] = [
             self.x,
             self.y,
-            self.get_parameter("wheel_radius").value,
+            self.wheel_radius,
             math.cos(self.theta / 2.0),
             0.0,
             0.0,
