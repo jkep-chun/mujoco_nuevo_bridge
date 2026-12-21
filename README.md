@@ -21,8 +21,18 @@ colcon build
 ```
 
 ## Usage
+
+### Generating a model (optional)
+To generate a new, custom model, simply edit parameters in `hardware_map.py` from the `robot` package in Project-NUEVO, *or* make adjustments in [`generate_model.py`](mujoco_nuevo_bridge/generate_model.py).
+This can be run either from the native workspace or the Docker container and the resultant generated `nuevo_robot.xml` also persists in the latter case.
+
+### Running the simulation node
 ```bash
 ros2 run mujoco_nuevo_bridge mujoco_nuevo_bridge
+```
+To verify it's working, publish velocity commands to see the simulation respond.
+```bash
+ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.2}}"
 ```
 
 ## Future work
@@ -38,3 +48,4 @@ Ordered by priority,
 
 #### `/sensor_imu`
 - Add site
+- Add noise/nonidealities
