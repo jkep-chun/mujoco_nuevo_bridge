@@ -119,6 +119,9 @@ class MujocoNuevoBridge(Node):
         self._write_base_pose_to_mujoco(v=0.0, w=0.0)
         mujoco.mj_forward(self.model, self.data)
 
+        # Step counter so simulated time avoids floating-point drift
+        self._step_count = 0
+
         # Rate-gating schedule (in simulated seconds)
         self._next_sys_state_s = 0.0
         self._next_kinematics_s = 0.0
@@ -159,6 +162,13 @@ class MujocoNuevoBridge(Node):
     def _sim_stamp(self) -> Time:
         sec, nanosec = divmod(round(float(self.data.time) * 1e9), 1_000_000_000)
         return Time(sec=sec, nanosec=nanosec)
+
+    @staticmethod
+    def _advance_deadline(next_s: float, sim_time: float, period: float) -> float:
+        updated = next_s + period
+        if next_s == 0.0 or updated <= sim_time + 1e-9:
+            return sim_time + period
+        return updated
 
     def _publish_sys_state(self, stamp: Time) -> None:
         msg = to_system_state(
@@ -271,7 +281,8 @@ class MujocoNuevoBridge(Node):
         self.theta += w * self.dt
 
         self._write_base_pose_to_mujoco(v=v, w=w)
-        self.data.time += self.dt
+        self._step_count += 1
+        self.data.time = self._step_count * self.dt
 
     def publish_sim_state(self) -> None:
         sim_time = float(self.data.time)
@@ -329,7 +340,9 @@ class MujocoNuevoBridge(Node):
                 if self.arduino.state in (STATE_RUNNING, STATE_ERROR)
                 else 1.0
             )
-            self._next_sys_state_s = sim_time + period
+            self._next_sys_state_s = self._advance_deadline(
+                self._next_sys_state_s, sim_time, period
+            )
 
         # Publish /sensor_kinematics (25 Hz in RUNNING, 10 Hz in IDLE)
         if sim_time + 1e-9 >= self._next_kinematics_s:
@@ -352,14 +365,18 @@ class MujocoNuevoBridge(Node):
                 if self.arduino.state == STATE_RUNNING
                 else 0.1
             )
-            self._next_kinematics_s = sim_time + period
+            self._next_kinematics_s = self._advance_deadline(
+                self._next_kinematics_s, sim_time, period
+            )
 
         # Publish /dc_state_all (50 Hz)
         if sim_time + 1e-9 >= self._next_dc_state_s:
             self.dc_state_pub.publish(
                 to_dc_state_all(self.arduino.dc_state_all_dict(ts_us), stamp=stamp)
             )
-            self._next_dc_state_s = sim_time + (1.0 / DC_STATE_HZ)
+            self._next_dc_state_s = self._advance_deadline(
+                self._next_dc_state_s, sim_time, 1.0 / DC_STATE_HZ
+            )
 
         # Publish /io_input_state (50 Hz)
         if sim_time + 1e-9 >= self._next_io_input_s:
@@ -368,7 +385,9 @@ class MujocoNuevoBridge(Node):
                     self.arduino.io_input_state_dict(ts_us), stamp=stamp
                 )
             )
-            self._next_io_input_s = sim_time + (1.0 / IO_INPUT_HZ)
+            self._next_io_input_s = self._advance_deadline(
+                self._next_io_input_s, sim_time, 1.0 / IO_INPUT_HZ
+            )
 
     def draw_lidar_rays(self, scn: mujoco.MjvScene) -> None:
         """Render only in-range lidar hits into viewer.user_scn."""
@@ -407,12 +426,13 @@ def main(args=None):
             node.queue_button_press(10)
 
     dt = node.model.opt.timestep
+    max_lag_s = max(5.0 * dt, 0.05)
     with mujoco.viewer.launch_passive(
         node.model, node.data, key_callback=on_key
     ) as viewer:
         viewer.opt.flags[mujoco.mjtVisFlag.mjVIS_RANGEFINDER] = False
+        next_tick = time.monotonic()
         while rclpy.ok() and viewer.is_running():
-            loop_start = time.monotonic()
             rclpy.spin_once(node, timeout_sec=0.0)
             node.compute_kinematics()
             mujoco.mj_forward(node.model, node.data)
@@ -421,10 +441,15 @@ def main(args=None):
                 node.draw_lidar_rays(viewer.user_scn)
             viewer.sync()
 
-            # Pace loop roughly to real-time wall clock
-            elapsed = time.monotonic() - loop_start
-            if elapsed < dt:
-                time.sleep(dt - elapsed)
+            # Pace loop to real-time wall clock without cumulative drift
+            next_tick += dt
+            now = time.monotonic()
+            sleep_s = next_tick - now
+            if sleep_s > 0.0:
+                time.sleep(sleep_s)
+            elif -sleep_s > max_lag_s:
+                # Reset schedule after a long stall to avoid an unbounded catch-up burst
+                next_tick = now
 
     node.destroy_node()
     rclpy.shutdown()
