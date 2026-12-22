@@ -2,15 +2,15 @@ import math
 import os
 import queue
 import time
+import rclpy
+import mujoco
+import mujoco.viewer
+import numpy as np
 
 from ament_index_python.packages import get_package_share_directory
 from builtin_interfaces.msg import Time
 from geometry_msgs.msg import TransformStamped, Twist
-import mujoco
-import mujoco.viewer
 from nav_msgs.msg import Odometry
-import numpy as np
-import rclpy
 from rclpy.node import Node
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
@@ -41,14 +41,18 @@ from robot.hardware_map import (
     DC_STATE_HZ,
     IO_INPUT_HZ,
     KINEMATICS_HZ,
-    LIDAR_RANGE_MAX_MM,
-    LIDAR_RANGE_MIN_MM,
     SYS_STATE_RUN_HZ,
 )
+from sensor_msgs.msg import LaserScan
 
 _ZERO_VEC3 = np.zeros(3, dtype=np.float64)
 _IDENTITY_MAT9 = np.eye(3, dtype=np.float64).flatten()
 _LIDAR_RAY_RGBA = np.array([1.0, 0.2, 0.2, 0.6], dtype=np.float32)
+_LIDAR_SCAN_HZ = 10.0
+# RPLidar C1 hardware defaults (matching rplidar_ros/src/rplidar_c1_node.cpp).
+# Higher-level range/FOV filtering is applied downstream by Robot._on_lidar().
+_LIDAR_RANGE_MIN_M = 0.05
+_LIDAR_RANGE_MAX_M = 12.0
 
 
 def _quat_to_yaw(qw: float, qx: float, qy: float, qz: float) -> float:
@@ -89,9 +93,9 @@ class MujocoNuevoBridge(Node):
         self.base_body_dof_adr = self.model.jnt_dofadr[self.base_free_id]
         self.base_body_qpos_adr = self.model.jnt_qposadr[self.base_free_id]
 
-        # Rangefinder sensors (unclipped in XML; filtered against hardware_map bounds)
-        self.lidar_min_range = LIDAR_RANGE_MIN_MM * 1e-3
-        self.lidar_max_range = LIDAR_RANGE_MAX_MM * 1e-3
+        # Rangefinder sensors (unclipped in XML; bounded to RPLidar C1 hardware range)
+        self.lidar_min_range = _LIDAR_RANGE_MIN_M
+        self.lidar_max_range = _LIDAR_RANGE_MAX_M
         self._lidar_rays = [
             (int(self.model.sensor_objid[i]), int(self.model.sensor_adr[i]))
             for i in range(self.model.nsensor)
@@ -119,6 +123,36 @@ class MujocoNuevoBridge(Node):
         self._write_base_pose_to_mujoco(v=0.0, w=0.0)
         mujoco.mj_forward(self.model, self.data)
 
+        # Precompute fixed bin index for each rangefinder ray in the lidar frame
+        # (LaserScan spans [-pi, pi) matching rplidar_c1_node and mock_lidar_node)
+        self._scan_num_bins = len(self._lidar_rays)
+        self._scan_angle_min = -math.pi
+        if self._scan_num_bins > 0:
+            self._scan_angle_increment = (2.0 * math.pi) / self._scan_num_bins
+            self._scan_angle_max = (
+                self._scan_angle_min
+                + (self._scan_num_bins - 1) * self._scan_angle_increment
+            )
+        else:
+            self._scan_angle_increment = 0.0
+            self._scan_angle_max = math.pi
+
+        lidar_body_id = mujoco.mj_name2id(
+            self.model, mujoco.mjtObj.mjOBJ_BODY, "lidar_body"
+        )
+        ref_body_id = lidar_body_id if lidar_body_id >= 0 else self.base_body_id
+        ref_rot = self.data.xmat[ref_body_id].reshape(3, 3)
+        self._lidar_ray_bins: list[tuple[int, int]] = []
+        for site_id, adr in self._lidar_rays:
+            direction_world = self.data.site_xmat[site_id][2::3]
+            direction_local = ref_rot.T @ direction_world
+            angle = math.atan2(float(direction_local[1]), float(direction_local[0]))
+            idx = (
+                round((angle - self._scan_angle_min) / self._scan_angle_increment)
+                % self._scan_num_bins
+            )
+            self._lidar_ray_bins.append((adr, idx))
+
         # Step counter so simulated time avoids floating-point drift
         self._step_count = 0
 
@@ -127,6 +161,7 @@ class MujocoNuevoBridge(Node):
         self._next_kinematics_s = 0.0
         self._next_dc_state_s = 0.0
         self._next_io_input_s = 0.0
+        self._next_scan_s = 0.0
 
         # Sim / ROS 2 publishers
         self.odom_pub = self.create_publisher(Odometry, "/odom", 10)
@@ -139,6 +174,9 @@ class MujocoNuevoBridge(Node):
         self.sensor_kinematics_pub = self.create_publisher(SensorKinematics, "/sensor_kinematics", 10)
         self.dc_state_pub = self.create_publisher(DCStateAll, "/dc_state_all", 10)
         self.io_input_pub = self.create_publisher(IOInputState, "/io_input_state", 10)
+
+        # LiDAR publisher
+        self.scan_pub = self.create_publisher(LaserScan, '/scan', 10)
 
         # Firmware state service
         self.create_service(SetFirmwareState, "/set_firmware_state", self.set_firmware_state_cb)
@@ -181,6 +219,35 @@ class MujocoNuevoBridge(Node):
             self.arduino.odom_params.to_dict(), stamp=self._sim_stamp()
         )
         self.odom_param_rsp_pub.publish(msg)
+
+    def _publish_scan(self, stamp: Time) -> None:
+        if not self._lidar_ray_bins:
+            return
+
+        ranges = [math.inf] * self._scan_num_bins
+        sensordata = self.data.sensordata
+        r_min = self.lidar_min_range
+        r_max = self.lidar_max_range
+        for adr, idx in self._lidar_ray_bins:
+            dist = float(sensordata[adr])
+            if r_min <= dist <= r_max and dist < ranges[idx]:
+                ranges[idx] = dist
+
+        msg = LaserScan()
+        msg.header.stamp = stamp
+        msg.header.frame_id = "laser"
+        msg.angle_min = self._scan_angle_min
+        msg.angle_max = self._scan_angle_max
+        msg.angle_increment = self._scan_angle_increment
+        msg.time_increment = 0.0
+        msg.scan_time = 1.0 / _LIDAR_SCAN_HZ
+        msg.range_min = float(r_min)
+        msg.range_max = float(r_max)
+        msg.ranges = ranges
+        msg.intensities = []
+
+        self.scan_pub.publish(msg)
+
 
     def _write_base_pose_to_mujoco(self, v: float, w: float) -> None:
         self.data.qpos[self.base_body_qpos_adr : self.base_body_qpos_adr + 7] = [
@@ -331,6 +398,13 @@ class MujocoNuevoBridge(Node):
         odom.twist.twist.linear.y = float(cvel[4])
         odom.twist.twist.linear.z = float(cvel[5])
         self.odom_pub.publish(odom)
+
+        # Publish /scan (10 Hz)
+        if sim_time + 1e-9 >= self._next_scan_s:
+            self._publish_scan(stamp)
+            self._next_scan_s = self._advance_deadline(
+                self._next_scan_s, sim_time, 1.0 / _LIDAR_SCAN_HZ
+            )
 
         # Publish /sys_state (10 Hz in RUNNING/ERROR, 1 Hz in IDLE/ESTOP)
         if sim_time + 1e-9 >= self._next_sys_state_s:
