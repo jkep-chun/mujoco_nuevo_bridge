@@ -14,6 +14,7 @@
   <depend>bridge</depend>
   <depend>bridge_interfaces</depend>
   <depend>builtin_interfaces</depend>
+  <depend>robot</depend>
 
   <exec_depend>python3-mujoco-pip</exec_depend>
   <exec_depend>tf2_ros2</exec_depend>
