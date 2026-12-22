@@ -25,12 +25,12 @@ spec.add_texture(
     builtin=mj.mjtBuiltin.mjBUILTIN_CHECKER,
     rgb1=[0.2, 0.3, 0.4],
     rgb2=[0.3, 0.4, 0.5],
-    width=300,
-    height=300,
+    width=128,
+    height=128,
 )
 grid_mat = spec.add_material(
     name="grid_mat",
-    texrepeat=[8, 8],
+    texrepeat=[3, 3],
     reflectance=0.0,
 )
 grid_mat.textures[mj.mjtTextureRole.mjTEXROLE_RGB] = "grid"
@@ -51,7 +51,7 @@ spec.worldbody.add_light(
 spec.worldbody.add_geom(
     name="floor",
     type=mj.mjtGeom.mjGEOM_PLANE,
-    size=[10, 10, 0.1],
+    size=[3, 3, 0.5],
     material="grid_mat",
 )
 
