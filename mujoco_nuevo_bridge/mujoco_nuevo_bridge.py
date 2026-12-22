@@ -9,6 +9,7 @@ from geometry_msgs.msg import TransformStamped, Twist
 import mujoco
 import mujoco.viewer
 from nav_msgs.msg import Odometry
+import numpy as np
 import rclpy
 from rclpy.node import Node
 from rosgraph_msgs.msg import Clock
@@ -40,8 +41,14 @@ from robot.hardware_map import (
     DC_STATE_HZ,
     IO_INPUT_HZ,
     KINEMATICS_HZ,
+    LIDAR_RANGE_MAX_MM,
+    LIDAR_RANGE_MIN_MM,
     SYS_STATE_RUN_HZ,
 )
+
+_ZERO_VEC3 = np.zeros(3, dtype=np.float64)
+_IDENTITY_MAT9 = np.eye(3, dtype=np.float64).flatten()
+_LIDAR_RAY_RGBA = np.array([1.0, 0.2, 0.2, 0.6], dtype=np.float32)
 
 
 def _quat_to_yaw(qw: float, qx: float, qy: float, qz: float) -> float:
@@ -81,6 +88,16 @@ class MujocoNuevoBridge(Node):
         # qvel / qpos addresses for the base freejoint
         self.base_body_dof_adr = self.model.jnt_dofadr[self.base_free_id]
         self.base_body_qpos_adr = self.model.jnt_qposadr[self.base_free_id]
+
+        # Rangefinder sensors (unclipped in XML; filtered against hardware_map bounds)
+        self.lidar_min_range = LIDAR_RANGE_MIN_MM * 1e-3
+        self.lidar_max_range = LIDAR_RANGE_MAX_MM * 1e-3
+        self._lidar_rays = [
+            (int(self.model.sensor_objid[i]), int(self.model.sensor_adr[i]))
+            for i in range(self.model.nsensor)
+            if self.model.sensor_type[i] == mujoco.mjtSensor.mjSENS_RANGEFINDER
+            and self.model.sensor_objtype[i] == mujoco.mjtObj.mjOBJ_SITE
+        ]
 
         # Mock Arduino firmware state (decoupled from ROS 2 and MuJoCo)
         self.arduino = MockArduino()
@@ -353,6 +370,31 @@ class MujocoNuevoBridge(Node):
             )
             self._next_io_input_s = sim_time + (1.0 / IO_INPUT_HZ)
 
+    def draw_lidar_rays(self, scn: mujoco.MjvScene) -> None:
+        """Render only in-range lidar hits into viewer.user_scn."""
+        ngeom = 0
+        for site_id, adr in self._lidar_rays:
+            if ngeom >= scn.maxgeom:
+                break
+            dist = float(self.data.sensordata[adr])
+            if not (self.lidar_min_range <= dist <= self.lidar_max_range):
+                continue
+            origin = self.data.site_xpos[site_id]
+            direction = self.data.site_xmat[site_id][2::3]  # local +Z axis in world frame
+            end = origin + dist * direction
+            geom = scn.geoms[ngeom]
+            mujoco.mjv_initGeom(
+                geom,
+                mujoco.mjtGeom.mjGEOM_LINE,
+                _ZERO_VEC3,
+                _ZERO_VEC3,
+                _IDENTITY_MAT9,
+                _LIDAR_RAY_RGBA,
+            )
+            mujoco.mjv_connector(geom, mujoco.mjtGeom.mjGEOM_LINE, 2.0, origin, end)
+            ngeom += 1
+        scn.ngeom = ngeom
+
 
 def main(args=None):
     rclpy.init(args=args)
@@ -368,13 +410,15 @@ def main(args=None):
     with mujoco.viewer.launch_passive(
         node.model, node.data, key_callback=on_key
     ) as viewer:
+        viewer.opt.flags[mujoco.mjtVisFlag.mjVIS_RANGEFINDER] = False
         while rclpy.ok() and viewer.is_running():
             loop_start = time.monotonic()
-
             rclpy.spin_once(node, timeout_sec=0.0)
             node.compute_kinematics()
             mujoco.mj_forward(node.model, node.data)
             node.publish_sim_state()
+            with viewer.lock():
+                node.draw_lidar_rays(viewer.user_scn)
             viewer.sync()
 
             # Pace loop roughly to real-time wall clock
