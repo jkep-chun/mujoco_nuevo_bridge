@@ -17,6 +17,7 @@
     <body name="base_link" pos="0 0 0.05">
       <freejoint name="base_free"/>
       <geom name="chassis" type="box" size="0.14 0.11 0.035" pos="0 0 0.035" material="body_mat"/>
+      <site name="imu_site" pos="0 0 0"/>
 
       <!-- Passive front caster so the 2-wheel base stays level on z = 0 -->
       <geom name="front_caster" type="sphere" size="0.02" pos="0.11 0 -0.03" material="wheel_mat"/>
@@ -34,4 +35,10 @@
       </body>
     </body>
   </worldbody>
+
+  <!-- 'Fake' sensors to publish kinematics data -->
+  <sensor>
+    <velocimeter name="body_lin_vel" site="imu_site"/>
+    <gyro name="body_ang_vel" site="imu_site"/>
+  </sensor>
 </mujoco>

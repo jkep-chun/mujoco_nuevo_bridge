@@ -1,15 +1,54 @@
-import os
-from ament_index_python.packages import get_package_share_directory
 import math
+import os
+import queue
 import time
+
+from ament_index_python.packages import get_package_share_directory
+from builtin_interfaces.msg import Time
+from geometry_msgs.msg import TransformStamped
 import mujoco
 import mujoco.viewer
+from nav_msgs.msg import Odometry
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Twist, TransformStamped
-from nav_msgs.msg import Odometry
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
+
+from bridge.firmware_state_service import STATE_ERROR, STATE_RUNNING
+from bridge.ros_conversions import (
+    to_dc_state_all,
+    to_io_input_state,
+    to_sensor_kinematics,
+    to_sys_odom_param_rsp,
+    to_system_state,
+)
+from bridge_interfaces.msg import (
+    DCEnable,
+    DCSetVelocity,
+    DCStateAll,
+    IOInputState,
+    SensorKinematics,
+    SysOdomParamReq,
+    SysOdomParamRsp,
+    SysOdomParamSet,
+    SysOdomReset,
+    SystemState,
+)
+from bridge_interfaces.srv import SetFirmwareState
+from mujoco_nuevo_bridge.mock_arduino import MockArduino
+from robot.hardware_map import (
+    DC_STATE_HZ,
+    IO_INPUT_HZ,
+    KINEMATICS_HZ,
+    SYS_STATE_RUN_HZ,
+)
+
+
+def _quat_to_yaw(qw: float, qx: float, qy: float, qz: float) -> float:
+    siny_cosp = 2.0 * (qw * qz + qx * qy)
+    cosy_cosp = 1.0 - 2.0 * (qy * qy + qz * qz)
+    return float(math.atan2(siny_cosp, cosy_cosp))
+
 
 class MujocoNuevoBridge(Node):
     def __init__(self):
@@ -18,23 +57,20 @@ class MujocoNuevoBridge(Node):
         kinematic_model_path = os.path.join(
             get_package_share_directory("mujoco_nuevo_bridge"),
             "models",
-            "kinematic_nuevo_robot.xml",
+            "nuevo_robot.xml",
         )
 
         self.declare_parameter("model_path", kinematic_model_path)
-        self.declare_parameter("wheel_radius", 0.05)
-        self.declare_parameter("wheel_separation", 0.28)
-        self.declare_parameter("cmd_timeout", 0.4) # TODO: (MED) match with Arduino
+        self.declare_parameter("cmd_timeout", 0.4)  # TODO: (MED) match with Arduino
+        self.declare_parameter("button_hold_s", 0.2)
 
         model_path = self.get_parameter("model_path").value
-        self.wheel_radius = float(self.get_parameter("wheel_radius").value)
-        self.wheel_sep = float(self.get_parameter("wheel_separation").value)
         self.cmd_timeout = float(self.get_parameter("cmd_timeout").value)
+        self.button_hold_s = float(self.get_parameter("button_hold_s").value)
 
         # Load MuJoCo model and data
         self.model = mujoco.MjModel.from_xml_path(model_path)
         self.data = mujoco.MjData(self.model)
-
         self.dt = self.model.opt.timestep
 
         self.base_body_id = mujoco.mj_name2id(
@@ -44,77 +80,200 @@ class MujocoNuevoBridge(Node):
             self.model, mujoco.mjtObj.mjOBJ_JOINT, "base_free"
         )
 
-        # qpos addresses
+        # qvel / qpos addresses for the base freejoint
+        self.base_body_dof_adr = self.model.jnt_dofadr[self.base_free_id]
         self.base_body_qpos_adr = self.model.jnt_qposadr[self.base_free_id]
-        # TODO: wheel_l_qpos_adr = self.model.jnt_qposadr[wheel_l_id]
-        # TODO: wheel_r_qpos_adr = self.model.jnt_qposadr[wheel_r_id]
 
-        # Initial state
-        self.x, self.y, self.z = self.model.qpos0[self.base_body_qpos_adr : self.base_body_qpos_adr + 3]
-        qw, qx, qy, qz = self.model.qpos0[self.base_body_qpos_adr + 3 : self.base_body_qpos_adr + 7]
-        self.theta = math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy**2 + qz**2)) 
+        # Mock Arduino firmware state (decoupled from ROS 2 and MuJoCo)
+        self.arduino = MockArduino()
+        self._pending_buttons: queue.SimpleQueue[int] = queue.SimpleQueue()
 
-        # Command state
-        self.target_v = 0.0
-        self.target_w = 0.0
-        self.last_cmd_time = self.get_clock().now()
+        # Initial base pose (z taken from XML so wheels sit on floor plane)
+        self.x, self.y, self.z = (
+            float(v)
+            for v in self.model.qpos0[
+                self.base_body_qpos_adr : self.base_body_qpos_adr + 3
+            ]
+        )
+        self.theta = self.arduino.odom_params.initial_theta_rad
+        self._write_base_pose_to_mujoco(v=0.0, w=0.0)
+        mujoco.mj_forward(self.model, self.data)
 
-        # ROS interfaces
-        self.create_subscription(Twist, "/cmd_vel", self.cmd_vel_callback, 10)
+        # Rate-gating schedule (in simulated seconds)
+        self._next_sys_state_s = 0.0
+        self._next_kinematics_s = 0.0
+        self._next_dc_state_s = 0.0
+        self._next_io_input_s = 0.0
+
+        # Sim / ROS 2 publishers
         self.odom_pub = self.create_publisher(Odometry, "/odom", 10)
         self.clock_pub = self.create_publisher(Clock, "/clock", 10)
         self.tf_broadcaster = TransformBroadcaster(self)
 
-    def cmd_vel_callback(self, msg: Twist):
-        self.target_v = msg.linear.x
-        self.target_w = msg.angular.z
-        self.last_cmd_time = self.get_clock().now()
+        # Bridge / Arduino telemetry publishers expected by robot_node
+        self.sys_state_pub = self.create_publisher(SystemState, "/sys_state", 10)
+        self.odom_param_rsp_pub = self.create_publisher(
+            SysOdomParamRsp, "/sys_odom_param_rsp", 10
+        )
+        self.sensor_kinematics_pub = self.create_publisher(
+            SensorKinematics, "/sensor_kinematics", 10
+        )
+        self.dc_state_pub = self.create_publisher(DCStateAll, "/dc_state_all", 10)
+        self.io_input_pub = self.create_publisher(IOInputState, "/io_input_state", 10)
 
-    def compute_kinematics(self):
-        # Zero commands if /cmd_vel goes stale for safety
-        elapsed = (self.get_clock().now() - self.last_cmd_time).nanoseconds * 1e-9
-        if elapsed > self.cmd_timeout:
-            v, w = 0.0, 0.0
-        else:
-            v, w = self.target_v, self.target_w
+        # Firmware state service
+        self.create_service(
+            SetFirmwareState, "/set_firmware_state", self.set_firmware_state_cb
+        )
+
+        # Odometry command subscriptions
+        self.create_subscription(
+            SysOdomParamReq, "/sys_odom_param_req", self.odom_param_req_cb, 10
+        )
+        self.create_subscription(
+            SysOdomParamSet, "/sys_odom_param_set", self.odom_param_set_cb, 10
+        )
+        self.create_subscription(
+            SysOdomReset, "/sys_odom_reset", self.odom_reset_cb, 10
+        )
+
+        # DC motor command subscriptions (velocity-only kinematic sim)
+        self.create_subscription(DCEnable, "/dc_enable", self.dc_enable_cb, 10)
+        self.create_subscription(
+            DCSetVelocity, "/dc_set_velocity", self.dc_set_velocity_cb, 10
+        )
+
+    def queue_button_press(self, button_id: int) -> None:
+        """Thread-safe queue for momentary button presses (1-based ID)."""
+        self._pending_buttons.put(int(button_id))
+
+    def _sim_stamp(self) -> Time:
+        sec, nanosec = divmod(round(float(self.data.time) * 1e9), 1_000_000_000)
+        return Time(sec=sec, nanosec=nanosec)
+
+    def _publish_sys_state(self, stamp: Time) -> None:
+        msg = to_system_state(
+            self.arduino.system_state_dict(float(self.data.time)), stamp=stamp
+        )
+        self.sys_state_pub.publish(msg)
+
+    def _publish_odom_param_rsp(self) -> None:
+        msg = to_sys_odom_param_rsp(
+            self.arduino.odom_params.to_dict(), stamp=self._sim_stamp()
+        )
+        self.odom_param_rsp_pub.publish(msg)
+
+    def _write_base_pose_to_mujoco(self, v: float, w: float) -> None:
+        self.data.qpos[self.base_body_qpos_adr : self.base_body_qpos_adr + 7] = [
+            self.x,
+            self.y,
+            self.z,
+            math.cos(self.theta * 0.5),
+            0.0,
+            0.0,
+            math.sin(self.theta * 0.5),
+        ]
+        self.data.qvel[self.base_body_dof_adr : self.base_body_dof_adr + 6] = [
+            v * math.cos(self.theta),
+            v * math.sin(self.theta),
+            0.0,
+            0.0,
+            0.0,
+            w,
+        ]
+
+    # ── Service & command callbacks ──────────────────────────────────────────
+
+    def set_firmware_state_cb(
+        self, req: SetFirmwareState.Request, rsp: SetFirmwareState.Response
+    ) -> SetFirmwareState.Response:
+        ok, result_code, message = self.arduino.transition(req.target_state)
+        if ok:
+            self._publish_sys_state(self._sim_stamp())
+            self._next_sys_state_s = 0.0
+            self._next_kinematics_s = 0.0
+
+        rsp.success = ok
+        rsp.result_code = result_code
+        rsp.final_state = self.arduino.state
+        rsp.warning_flags = self.arduino.warning_flags
+        rsp.error_flags = self.arduino.error_flags
+        rsp.message = message
+        return rsp
+
+    def odom_param_req_cb(self, _msg: SysOdomParamReq) -> None:
+        self._publish_odom_param_rsp()
+
+    def odom_param_set_cb(self, msg: SysOdomParamSet) -> None:
+        self.arduino.odom_params.update(
+            wheel_diameter_mm=msg.wheel_diameter_mm,
+            wheel_base_mm=msg.wheel_base_mm,
+            initial_theta_deg=msg.initial_theta_deg,
+            left_motor_number=msg.left_motor_number,
+            left_motor_dir_inverted=msg.left_motor_dir_inverted,
+            right_motor_number=msg.right_motor_number,
+            right_motor_dir_inverted=msg.right_motor_dir_inverted,
+        )
+        self._publish_odom_param_rsp()
+
+    def odom_reset_cb(self, _msg: SysOdomReset) -> None:
+        self.x = 0.0
+        self.y = 0.0
+        self.theta = self.arduino.odom_params.initial_theta_rad
+        self._write_base_pose_to_mujoco(v=0.0, w=0.0)
+        mujoco.mj_forward(self.model, self.data)
+        self._next_kinematics_s = 0.0  # confirm reset on next publish tick
+
+    def dc_enable_cb(self, msg: DCEnable) -> None:
+        self.arduino.set_dc_mode(msg.motor_number, msg.mode, float(self.data.time))
+
+    def dc_set_velocity_cb(self, msg: DCSetVelocity) -> None:
+        self.arduino.set_dc_velocity(
+            msg.motor_number, msg.target_ticks, float(self.data.time)
+        )
+
+    # ── Simulation step & telemetry publishing ───────────────────────────────
+
+    def compute_kinematics(self) -> None:
+        sim_time = float(self.data.time)
+
+        # Apply queued viewer button presses and release expired ones
+        while not self._pending_buttons.empty():
+            bid = self._pending_buttons.get_nowait()
+            self.arduino.press_button(bid, sim_time, hold_s=self.button_hold_s)
+        self.arduino.update_buttons(sim_time)
+
+        v, w = self.arduino.step_motors(
+            dt=self.dt,
+            sim_time_s=sim_time,
+            cmd_timeout_s=self.cmd_timeout,
+        )
 
         self.x += v * math.cos(self.theta) * self.dt
         self.y += v * math.sin(self.theta) * self.dt
         self.theta += w * self.dt
 
-        # Base link position
-        self.data.qpos[self.base_free_id : self.base_free_id + 7] = [
-            self.x,
-            self.y,
-            self.get_parameter("wheel_radius").value,
-            math.cos(self.theta / 2.0),
-            0.0,
-            0.0,
-            math.sin(self.theta / 2.0)
-        ]
+        self._write_base_pose_to_mujoco(v=v, w=w)
+        self.data.time += self.dt
         # TODO: hinge angles for no slip
 
-    def publish_sim_state(self):
+    def publish_sim_state(self) -> None:
         sim_time = float(self.data.time)
-        sec = int(sim_time)
-        nanosec = int((sim_time - sec) * 1e9)
+        stamp = self._sim_stamp()
+        ts_us = int(sim_time * 1e6) & 0xFFFFFFFF
 
         # Publish /clock
         clock_msg = Clock()
-        clock_msg.clock.sec = sec
-        clock_msg.clock.nanosec = nanosec
+        clock_msg.clock = stamp
         self.clock_pub.publish(clock_msg)
 
-        # Publish /odom 
         # Ground-truth pose & twist of base_link from MuJoCo
         pos = self.data.xpos[self.base_body_id]
         quat = self.data.xquat[self.base_body_id]  # (w, x, y, z)
-        # Convert MuJoCo (w, x, y, z) -> ROS (x, y, z, w)
         qx, qy, qz, qw = quat[1], quat[2], quat[3], quat[0]
 
         t = TransformStamped()
-        t.header.stamp.sec = sec
-        t.header.stamp.nanosec = nanosec
+        t.header.stamp = stamp
         t.header.frame_id = "odom"
         t.child_frame_id = "base_link"
         t.transform.translation.x = float(pos[0])
@@ -146,13 +305,70 @@ class MujocoNuevoBridge(Node):
         odom.twist.twist.linear.z = float(cvel[5])
         self.odom_pub.publish(odom)
 
+        # Publish /sys_state (10 Hz in RUNNING/ERROR, 1 Hz in IDLE/ESTOP)
+        if sim_time + 1e-9 >= self._next_sys_state_s:
+            self._publish_sys_state(stamp)
+            period = (
+                1.0 / SYS_STATE_RUN_HZ
+                if self.arduino.state in (STATE_RUNNING, STATE_ERROR)
+                else 1.0
+            )
+            self._next_sys_state_s = sim_time + period
+
+        # Publish /sensor_kinematics (25 Hz in RUNNING, 10 Hz in IDLE)
+        if sim_time + 1e-9 >= self._next_kinematics_s:
+            lin_vel = self.data.sensor("body_lin_vel").data
+            ang_vel = self.data.sensor("body_ang_vel").data
+            sensor_kinematics_data = {
+                "x": float(pos[0]) * 1e3,
+                "y": float(pos[1]) * 1e3,
+                "theta": _quat_to_yaw(qw=qw, qx=qx, qy=qy, qz=qz),
+                "vx": float(lin_vel[0]) * 1e3,
+                "vy": 0.0,
+                "vTheta": float(ang_vel[2]),
+                "timestamp": ts_us,
+            }
+            self.sensor_kinematics_pub.publish(
+                to_sensor_kinematics(data=sensor_kinematics_data, stamp=stamp)
+            )
+            period = (
+                1.0 / KINEMATICS_HZ
+                if self.arduino.state == STATE_RUNNING
+                else 0.1
+            )
+            self._next_kinematics_s = sim_time + period
+
+        # Publish /dc_state_all (50 Hz)
+        if sim_time + 1e-9 >= self._next_dc_state_s:
+            self.dc_state_pub.publish(
+                to_dc_state_all(self.arduino.dc_state_all_dict(ts_us), stamp=stamp)
+            )
+            self._next_dc_state_s = sim_time + (1.0 / DC_STATE_HZ)
+
+        # Publish /io_input_state (50 Hz)
+        if sim_time + 1e-9 >= self._next_io_input_s:
+            self.io_input_pub.publish(
+                to_io_input_state(
+                    self.arduino.io_input_state_dict(ts_us), stamp=stamp
+                )
+            )
+            self._next_io_input_s = sim_time + (1.0 / IO_INPUT_HZ)
+
 
 def main(args=None):
     rclpy.init(args=args)
     node = MujocoNuevoBridge()
 
+    def on_key(keycode: int) -> None:
+        if ord("1") <= keycode <= ord("9"):
+            node.queue_button_press(keycode - ord("0"))
+        elif keycode == ord("0"):
+            node.queue_button_press(10)
+
     dt = node.model.opt.timestep
-    with mujoco.viewer.launch_passive(node.model, node.data) as viewer:
+    with mujoco.viewer.launch_passive(
+        node.model, node.data, key_callback=on_key
+    ) as viewer:
         while rclpy.ok() and viewer.is_running():
             loop_start = time.monotonic()
 
