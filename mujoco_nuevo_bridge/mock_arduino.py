@@ -12,6 +12,7 @@ from bridge.firmware_state_service import (
     STATE_RUNNING,
 )
 from robot.hardware_map import (
+    BUTTON_COUNT,
     DCMotorMode,
     INITIAL_THETA_DEG,
     LEFT_WHEEL_DIR_INVERTED,
@@ -120,6 +121,28 @@ class MockArduino:
     )
     button_mask: int = 0
     limit_mask: int = 0
+    _button_release_at: dict[int, float] = field(default_factory=dict)
+
+    def set_button(self, button_id: int, pressed: bool) -> None:
+        bid = int(button_id)
+        if 1 <= bid <= BUTTON_COUNT:
+            mask = 1 << (bid - 1)
+            if pressed:
+                self.button_mask |= mask
+            else:
+                self.button_mask &= ~mask
+
+    def press_button(self, button_id: int, sim_time_s: float, hold_s: float = 0.2) -> None:
+        bid = int(button_id)
+        if 1 <= bid <= BUTTON_COUNT:
+            self.set_button(bid, True)
+            self._button_release_at[bid] = float(sim_time_s) + float(hold_s)
+
+    def update_buttons(self, sim_time_s: float) -> None:
+        expired = [bid for bid, t_rel in self._button_release_at.items() if sim_time_s >= t_rel]
+        for bid in expired:
+            self.set_button(bid, False)
+            del self._button_release_at[bid]
 
     def motor(self, motor_number: int) -> DCMotorSim | None:
         idx = int(motor_number) - 1
