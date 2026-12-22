@@ -5,7 +5,7 @@ import time
 
 from ament_index_python.packages import get_package_share_directory
 from builtin_interfaces.msg import Time
-from geometry_msgs.msg import TransformStamped
+from geometry_msgs.msg import TransformStamped, Twist
 import mujoco
 import mujoco.viewer
 from nav_msgs.msg import Odometry
@@ -88,6 +88,11 @@ class MujocoNuevoBridge(Node):
         self.arduino = MockArduino()
         self._pending_buttons: queue.SimpleQueue[int] = queue.SimpleQueue()
 
+        # Optional direct /cmd_vel override (for manual teleop / debug)
+        self._target_v = 0.0
+        self._target_w = 0.0
+        self._last_cmd_vel_s = -math.inf
+
         # Initial base pose (z taken from XML so wheels sit on floor plane)
         self.x, self.y, self.z = (
             float(v)
@@ -112,36 +117,25 @@ class MujocoNuevoBridge(Node):
 
         # Bridge / Arduino telemetry publishers expected by robot_node
         self.sys_state_pub = self.create_publisher(SystemState, "/sys_state", 10)
-        self.odom_param_rsp_pub = self.create_publisher(
-            SysOdomParamRsp, "/sys_odom_param_rsp", 10
-        )
-        self.sensor_kinematics_pub = self.create_publisher(
-            SensorKinematics, "/sensor_kinematics", 10
-        )
+        self.odom_param_rsp_pub = self.create_publisher(SysOdomParamRsp, "/sys_odom_param_rsp", 10)
+        self.sensor_kinematics_pub = self.create_publisher(SensorKinematics, "/sensor_kinematics", 10)
         self.dc_state_pub = self.create_publisher(DCStateAll, "/dc_state_all", 10)
         self.io_input_pub = self.create_publisher(IOInputState, "/io_input_state", 10)
 
         # Firmware state service
-        self.create_service(
-            SetFirmwareState, "/set_firmware_state", self.set_firmware_state_cb
-        )
+        self.create_service(SetFirmwareState, "/set_firmware_state", self.set_firmware_state_cb)
 
         # Odometry command subscriptions
-        self.create_subscription(
-            SysOdomParamReq, "/sys_odom_param_req", self.odom_param_req_cb, 10
-        )
-        self.create_subscription(
-            SysOdomParamSet, "/sys_odom_param_set", self.odom_param_set_cb, 10
-        )
-        self.create_subscription(
-            SysOdomReset, "/sys_odom_reset", self.odom_reset_cb, 10
-        )
+        self.create_subscription(SysOdomParamReq, "/sys_odom_param_req", self.odom_param_req_cb, 10)
+        self.create_subscription(SysOdomParamSet, "/sys_odom_param_set", self.odom_param_set_cb, 10)
+        self.create_subscription(SysOdomReset, "/sys_odom_reset", self.odom_reset_cb, 10)
 
         # DC motor command subscriptions (velocity-only kinematic sim)
         self.create_subscription(DCEnable, "/dc_enable", self.dc_enable_cb, 10)
-        self.create_subscription(
-            DCSetVelocity, "/dc_set_velocity", self.dc_set_velocity_cb, 10
-        )
+        self.create_subscription(DCSetVelocity, "/dc_set_velocity", self.dc_set_velocity_cb, 10)
+
+        # Optional direct Twist input for manual teleop / standalone testing
+        self.create_subscription(Twist, "/cmd_vel", self.cmd_vel_cb, 10)
 
     def queue_button_press(self, button_id: int) -> None:
         """Thread-safe queue for momentary button presses (1-based ID)."""
@@ -232,6 +226,11 @@ class MujocoNuevoBridge(Node):
             msg.motor_number, msg.target_ticks, float(self.data.time)
         )
 
+    def cmd_vel_cb(self, msg: Twist) -> None:
+        self._target_v = float(msg.linear.x)
+        self._target_w = float(msg.angular.z)
+        self._last_cmd_vel_s = float(self.data.time)
+
     # ── Simulation step & telemetry publishing ───────────────────────────────
 
     def compute_kinematics(self) -> None:
@@ -248,6 +247,9 @@ class MujocoNuevoBridge(Node):
             sim_time_s=sim_time,
             cmd_timeout_s=self.cmd_timeout,
         )
+        # Override with /cmd_vel for debugging / teleop
+        if (sim_time - self._last_cmd_vel_s) <= self.cmd_timeout:
+            v, w = self._target_v, self._target_w
 
         self.x += v * math.cos(self.theta) * self.dt
         self.y += v * math.sin(self.theta) * self.dt
@@ -255,7 +257,6 @@ class MujocoNuevoBridge(Node):
 
         self._write_base_pose_to_mujoco(v=v, w=w)
         self.data.time += self.dt
-        # TODO: hinge angles for no slip
 
     def publish_sim_state(self) -> None:
         sim_time = float(self.data.time)
