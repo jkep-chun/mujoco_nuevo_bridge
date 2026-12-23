@@ -23,8 +23,10 @@ colcon build
 ## Usage
 
 ### Generating a model (optional)
-To generate a new, custom model, simply edit parameters in `hardware_map.py` from the `robot` package in Project-NUEVO, *or* make adjustments in [`generate_model.py`](mujoco_nuevo_bridge/generate_model.py).
+To generate a new, custom model, simply edit parameters in `hardware_map.py` from the `robot` package in Project-NUEVO, or make adjustments in [`generate_robot_xml.py`](mujoco_nuevo_bridge/generate_robot_xml.py).
+In either case, run `python3 ./mujoco_nuevo_bridge/generate_robot_xml.py` to generate the updated `nuevo_robot.xml`.
 This can be run either from the native workspace or the Docker container and the resultant generated `nuevo_robot.xml` also persists in the latter case.
+To better understand the `.xml` format, see [`sample_robot.xml`](mujoco_nuevo_bridge/models/sample_robot.xml) and the included comments.
 
 ### Running the simulation node
 ```bash
