@@ -54,17 +54,15 @@ class MujocoNuevoBridge(Node):
     def __init__(self):
         super().__init__("mujoco_nuevo_bridge")
 
-        kinematic_model_path = os.path.join(
-            get_package_share_directory("mujoco_nuevo_bridge"),
-            "models",
-            "nuevo_robot.xml",
-        )
-
-        self.declare_parameter("model_path", kinematic_model_path)
+        self.declare_parameter("model", "nuevo_robot.xml")
         self.declare_parameter("cmd_timeout", 0.4)  # TODO: (MED) match with Arduino
         self.declare_parameter("button_hold_s", 0.2)
 
-        model_path = self.get_parameter("model_path").value
+        model_path = os.path.join(
+            get_package_share_directory("mujoco_nuevo_bridge"),
+            "models",
+            self.get_parameter("model").value
+        )
         self.cmd_timeout = float(self.get_parameter("cmd_timeout").value)
         self.button_hold_s = float(self.get_parameter("button_hold_s").value)
 
