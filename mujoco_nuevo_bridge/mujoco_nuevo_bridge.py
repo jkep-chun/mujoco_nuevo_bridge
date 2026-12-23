@@ -2,14 +2,15 @@ import math
 import os
 import queue
 import time
+import rclpy
+import mujoco
+import mujoco.viewer
+import numpy as np
 
 from ament_index_python.packages import get_package_share_directory
 from builtin_interfaces.msg import Time
 from geometry_msgs.msg import TransformStamped, Twist
-import mujoco
-import mujoco.viewer
 from nav_msgs.msg import Odometry
-import rclpy
 from rclpy.node import Node
 from rosgraph_msgs.msg import Clock
 from tf2_ros import TransformBroadcaster
@@ -42,6 +43,16 @@ from robot.hardware_map import (
     KINEMATICS_HZ,
     SYS_STATE_RUN_HZ,
 )
+from sensor_msgs.msg import LaserScan
+
+_ZERO_VEC3 = np.zeros(3, dtype=np.float64)
+_IDENTITY_MAT9 = np.eye(3, dtype=np.float64).flatten()
+_LIDAR_RAY_RGBA = np.array([1.0, 0.2, 0.2, 0.6], dtype=np.float32)
+_LIDAR_SCAN_HZ = 10.0
+# RPLidar C1 hardware defaults (matching rplidar_ros/src/rplidar_c1_node.cpp).
+# Higher-level range/FOV filtering is applied downstream by Robot._on_lidar().
+_LIDAR_RANGE_MIN_M = 0.05
+_LIDAR_RANGE_MAX_M = 12.0
 
 
 def _quat_to_yaw(qw: float, qx: float, qy: float, qz: float) -> float:
@@ -54,17 +65,15 @@ class MujocoNuevoBridge(Node):
     def __init__(self):
         super().__init__("mujoco_nuevo_bridge")
 
-        kinematic_model_path = os.path.join(
-            get_package_share_directory("mujoco_nuevo_bridge"),
-            "models",
-            "nuevo_robot.xml",
-        )
-
-        self.declare_parameter("model_path", kinematic_model_path)
+        self.declare_parameter("model", "nuevo_robot.xml")
         self.declare_parameter("cmd_timeout", 0.4)  # TODO: (MED) match with Arduino
         self.declare_parameter("button_hold_s", 0.2)
 
-        model_path = self.get_parameter("model_path").value
+        model_path = os.path.join(
+            get_package_share_directory("mujoco_nuevo_bridge"),
+            "models",
+            self.get_parameter("model").value
+        )
         self.cmd_timeout = float(self.get_parameter("cmd_timeout").value)
         self.button_hold_s = float(self.get_parameter("button_hold_s").value)
 
@@ -83,6 +92,16 @@ class MujocoNuevoBridge(Node):
         # qvel / qpos addresses for the base freejoint
         self.base_body_dof_adr = self.model.jnt_dofadr[self.base_free_id]
         self.base_body_qpos_adr = self.model.jnt_qposadr[self.base_free_id]
+
+        # Rangefinder sensors (unclipped in XML; bounded to RPLidar C1 hardware range)
+        self.lidar_min_range = _LIDAR_RANGE_MIN_M
+        self.lidar_max_range = _LIDAR_RANGE_MAX_M
+        self._lidar_rays = [
+            (int(self.model.sensor_objid[i]), int(self.model.sensor_adr[i]))
+            for i in range(self.model.nsensor)
+            if self.model.sensor_type[i] == mujoco.mjtSensor.mjSENS_RANGEFINDER
+            and self.model.sensor_objtype[i] == mujoco.mjtObj.mjOBJ_SITE
+        ]
 
         # Mock Arduino firmware state (decoupled from ROS 2 and MuJoCo)
         self.arduino = MockArduino()
@@ -104,11 +123,45 @@ class MujocoNuevoBridge(Node):
         self._write_base_pose_to_mujoco(v=0.0, w=0.0)
         mujoco.mj_forward(self.model, self.data)
 
+        # Precompute fixed bin index for each rangefinder ray in the lidar frame
+        # (LaserScan spans [-pi, pi) matching rplidar_c1_node and mock_lidar_node)
+        self._scan_num_bins = len(self._lidar_rays)
+        self._scan_angle_min = -math.pi
+        if self._scan_num_bins > 0:
+            self._scan_angle_increment = (2.0 * math.pi) / self._scan_num_bins
+            self._scan_angle_max = (
+                self._scan_angle_min
+                + (self._scan_num_bins - 1) * self._scan_angle_increment
+            )
+        else:
+            self._scan_angle_increment = 0.0
+            self._scan_angle_max = math.pi
+
+        lidar_body_id = mujoco.mj_name2id(
+            self.model, mujoco.mjtObj.mjOBJ_BODY, "lidar_body"
+        )
+        ref_body_id = lidar_body_id if lidar_body_id >= 0 else self.base_body_id
+        ref_rot = self.data.xmat[ref_body_id].reshape(3, 3)
+        self._lidar_ray_bins: list[tuple[int, int]] = []
+        for site_id, adr in self._lidar_rays:
+            direction_world = self.data.site_xmat[site_id][2::3]
+            direction_local = ref_rot.T @ direction_world
+            angle = math.atan2(float(direction_local[1]), float(direction_local[0]))
+            idx = (
+                round((angle - self._scan_angle_min) / self._scan_angle_increment)
+                % self._scan_num_bins
+            )
+            self._lidar_ray_bins.append((adr, idx))
+
+        # Step counter so simulated time avoids floating-point drift
+        self._step_count = 0
+
         # Rate-gating schedule (in simulated seconds)
         self._next_sys_state_s = 0.0
         self._next_kinematics_s = 0.0
         self._next_dc_state_s = 0.0
         self._next_io_input_s = 0.0
+        self._next_scan_s = 0.0
 
         # Sim / ROS 2 publishers
         self.odom_pub = self.create_publisher(Odometry, "/odom", 10)
@@ -121,6 +174,9 @@ class MujocoNuevoBridge(Node):
         self.sensor_kinematics_pub = self.create_publisher(SensorKinematics, "/sensor_kinematics", 10)
         self.dc_state_pub = self.create_publisher(DCStateAll, "/dc_state_all", 10)
         self.io_input_pub = self.create_publisher(IOInputState, "/io_input_state", 10)
+
+        # LiDAR publisher
+        self.scan_pub = self.create_publisher(LaserScan, '/scan', 10)
 
         # Firmware state service
         self.create_service(SetFirmwareState, "/set_firmware_state", self.set_firmware_state_cb)
@@ -145,6 +201,13 @@ class MujocoNuevoBridge(Node):
         sec, nanosec = divmod(round(float(self.data.time) * 1e9), 1_000_000_000)
         return Time(sec=sec, nanosec=nanosec)
 
+    @staticmethod
+    def _advance_deadline(next_s: float, sim_time: float, period: float) -> float:
+        updated = next_s + period
+        if next_s == 0.0 or updated <= sim_time + 1e-9:
+            return sim_time + period
+        return updated
+
     def _publish_sys_state(self, stamp: Time) -> None:
         msg = to_system_state(
             self.arduino.system_state_dict(float(self.data.time)), stamp=stamp
@@ -156,6 +219,35 @@ class MujocoNuevoBridge(Node):
             self.arduino.odom_params.to_dict(), stamp=self._sim_stamp()
         )
         self.odom_param_rsp_pub.publish(msg)
+
+    def _publish_scan(self, stamp: Time) -> None:
+        if not self._lidar_ray_bins:
+            return
+
+        ranges = [math.inf] * self._scan_num_bins
+        sensordata = self.data.sensordata
+        r_min = self.lidar_min_range
+        r_max = self.lidar_max_range
+        for adr, idx in self._lidar_ray_bins:
+            dist = float(sensordata[adr])
+            if r_min <= dist <= r_max and dist < ranges[idx]:
+                ranges[idx] = dist
+
+        msg = LaserScan()
+        msg.header.stamp = stamp
+        msg.header.frame_id = "laser"
+        msg.angle_min = self._scan_angle_min
+        msg.angle_max = self._scan_angle_max
+        msg.angle_increment = self._scan_angle_increment
+        msg.time_increment = 0.0
+        msg.scan_time = 1.0 / _LIDAR_SCAN_HZ
+        msg.range_min = float(r_min)
+        msg.range_max = float(r_max)
+        msg.ranges = ranges
+        msg.intensities = []
+
+        self.scan_pub.publish(msg)
+
 
     def _write_base_pose_to_mujoco(self, v: float, w: float) -> None:
         self.data.qpos[self.base_body_qpos_adr : self.base_body_qpos_adr + 7] = [
@@ -256,7 +348,8 @@ class MujocoNuevoBridge(Node):
         self.theta += w * self.dt
 
         self._write_base_pose_to_mujoco(v=v, w=w)
-        self.data.time += self.dt
+        self._step_count += 1
+        self.data.time = self._step_count * self.dt
 
     def publish_sim_state(self) -> None:
         sim_time = float(self.data.time)
@@ -306,6 +399,13 @@ class MujocoNuevoBridge(Node):
         odom.twist.twist.linear.z = float(cvel[5])
         self.odom_pub.publish(odom)
 
+        # Publish /scan (10 Hz)
+        if sim_time + 1e-9 >= self._next_scan_s:
+            self._publish_scan(stamp)
+            self._next_scan_s = self._advance_deadline(
+                self._next_scan_s, sim_time, 1.0 / _LIDAR_SCAN_HZ
+            )
+
         # Publish /sys_state (10 Hz in RUNNING/ERROR, 1 Hz in IDLE/ESTOP)
         if sim_time + 1e-9 >= self._next_sys_state_s:
             self._publish_sys_state(stamp)
@@ -314,7 +414,9 @@ class MujocoNuevoBridge(Node):
                 if self.arduino.state in (STATE_RUNNING, STATE_ERROR)
                 else 1.0
             )
-            self._next_sys_state_s = sim_time + period
+            self._next_sys_state_s = self._advance_deadline(
+                self._next_sys_state_s, sim_time, period
+            )
 
         # Publish /sensor_kinematics (25 Hz in RUNNING, 10 Hz in IDLE)
         if sim_time + 1e-9 >= self._next_kinematics_s:
@@ -337,14 +439,18 @@ class MujocoNuevoBridge(Node):
                 if self.arduino.state == STATE_RUNNING
                 else 0.1
             )
-            self._next_kinematics_s = sim_time + period
+            self._next_kinematics_s = self._advance_deadline(
+                self._next_kinematics_s, sim_time, period
+            )
 
         # Publish /dc_state_all (50 Hz)
         if sim_time + 1e-9 >= self._next_dc_state_s:
             self.dc_state_pub.publish(
                 to_dc_state_all(self.arduino.dc_state_all_dict(ts_us), stamp=stamp)
             )
-            self._next_dc_state_s = sim_time + (1.0 / DC_STATE_HZ)
+            self._next_dc_state_s = self._advance_deadline(
+                self._next_dc_state_s, sim_time, 1.0 / DC_STATE_HZ
+            )
 
         # Publish /io_input_state (50 Hz)
         if sim_time + 1e-9 >= self._next_io_input_s:
@@ -353,7 +459,34 @@ class MujocoNuevoBridge(Node):
                     self.arduino.io_input_state_dict(ts_us), stamp=stamp
                 )
             )
-            self._next_io_input_s = sim_time + (1.0 / IO_INPUT_HZ)
+            self._next_io_input_s = self._advance_deadline(
+                self._next_io_input_s, sim_time, 1.0 / IO_INPUT_HZ
+            )
+
+    def draw_lidar_rays(self, scn: mujoco.MjvScene) -> None:
+        """Render only in-range lidar hits into viewer.user_scn."""
+        ngeom = 0
+        for site_id, adr in self._lidar_rays:
+            if ngeom >= scn.maxgeom:
+                break
+            dist = float(self.data.sensordata[adr])
+            if not (self.lidar_min_range <= dist <= self.lidar_max_range):
+                continue
+            origin = self.data.site_xpos[site_id]
+            direction = self.data.site_xmat[site_id][2::3]  # local +Z axis in world frame
+            end = origin + dist * direction
+            geom = scn.geoms[ngeom]
+            mujoco.mjv_initGeom(
+                geom,
+                mujoco.mjtGeom.mjGEOM_LINE,
+                _ZERO_VEC3,
+                _ZERO_VEC3,
+                _IDENTITY_MAT9,
+                _LIDAR_RAY_RGBA,
+            )
+            mujoco.mjv_connector(geom, mujoco.mjtGeom.mjGEOM_LINE, 2.0, origin, end)
+            ngeom += 1
+        scn.ngeom = ngeom
 
 
 def main(args=None):
@@ -367,22 +500,30 @@ def main(args=None):
             node.queue_button_press(10)
 
     dt = node.model.opt.timestep
+    max_lag_s = max(5.0 * dt, 0.05)
     with mujoco.viewer.launch_passive(
         node.model, node.data, key_callback=on_key
     ) as viewer:
+        viewer.opt.flags[mujoco.mjtVisFlag.mjVIS_RANGEFINDER] = False
+        next_tick = time.monotonic()
         while rclpy.ok() and viewer.is_running():
-            loop_start = time.monotonic()
-
             rclpy.spin_once(node, timeout_sec=0.0)
             node.compute_kinematics()
             mujoco.mj_forward(node.model, node.data)
             node.publish_sim_state()
+            with viewer.lock():
+                node.draw_lidar_rays(viewer.user_scn)
             viewer.sync()
 
-            # Pace loop roughly to real-time wall clock
-            elapsed = time.monotonic() - loop_start
-            if elapsed < dt:
-                time.sleep(dt - elapsed)
+            # Pace loop to real-time wall clock without cumulative drift
+            next_tick += dt
+            now = time.monotonic()
+            sleep_s = next_tick - now
+            if sleep_s > 0.0:
+                time.sleep(sleep_s)
+            elif -sleep_s > max_lag_s:
+                # Reset schedule after a long stall to avoid an unbounded catch-up burst
+                next_tick = now
 
     node.destroy_node()
     rclpy.shutdown()
