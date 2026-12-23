@@ -36,14 +36,17 @@ To verify it's working, publish velocity commands to see the simulation respond.
 ```bash
 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.2}}"
 ```
+To run a simulation in a custom environment,
+```bash
+ros2 run mujoco_nuevo_bridge mujoco_nuevo_bridge --ros-args -p model:="nuevo_environment.xml"
+```
 
 ## Future work
 
 ### Accommodation of opt-in sensor topics
 Ordered by priority,
-1. `/scan`
-2. `/tag_detections`
-3. `/sensor_imu`
+1. `/tag_detections`
+2. `/sensor_imu`
 
 #### `/tag_detections`
 - Add site

@@ -1,0 +1,1479 @@
+<mujoco model="nuevo_environment">
+  <compiler angle="radian"/>
+
+  <option timestep="0.01"/>
+
+  <asset>
+    <texture type="2d" colorspace="auto" name="grid" builtin="checker" rgb1="0.2 0.3 0.4" rgb2="0.3 0.4 0.5" width="128" height="128"/>
+    <material name="grid_mat" texture="grid" texrepeat="3 3"/>
+    <material name="body_mat" rgba="0.5 0.5 0.5 1"/>
+    <material name="wheel_mat" rgba="0.15 0.15 0.15 1"/>
+    <material name="lidar_mat" rgba="0.1 0.1 0.1 1"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" size="3 3 0.5" type="plane" material="grid_mat"/>
+    <geom name="obstacle_0" size="0.1 0.2" pos="-0.4 0.5 0.2" type="cylinder" rgba="1 0.475 0 1"/>
+    <geom name="obstacle_1" size="0.1 0.2" pos="0.4 1.5 0.2" type="cylinder" rgba="1 0.475 0 1"/>
+    <geom name="obstacle_2" size="0.1 0.2" pos="-0.4 2.5 0.2" type="cylinder" rgba="1 0.475 0 1"/>
+    <geom name="wall_0" size="1.5 0.004 0.2" pos="-1 1.5 0.2" quat="0.707107 0 0 0.707107" type="box" rgba="0.7 0.7 0.7 1"/>
+    <geom name="wall_1" size="1.5 0.004 0.2" pos="1 1.5 0.2" quat="0.707107 0 0 0.707107" type="box" rgba="0.7 0.7 0.7 1"/>
+    <light castshadow="false" pos="0 0 3"/>
+    <body name="base_link" pos="0 0 0.037">
+      <joint name="base_free" type="free"/>
+      <geom name="chassis" size="0.144 0.144 0.0254" pos="0.144 0 0.074" type="box" material="body_mat"/>
+      <geom name="left_wheel_geom" size="0.037 0.0127" pos="0 0.1665 0" quat="0.707105 0.707108 0 0" type="cylinder" material="wheel_mat"/>
+      <geom name="right_wheel_geom" size="0.037 0.0127" pos="0 -0.1665 0" quat="0.707105 0.707108 0 0" type="cylinder" material="wheel_mat"/>
+      <geom name="left_omni_geom" size="0.037" pos="0.288 0.1665 0" material="wheel_mat"/>
+      <geom name="right_omni_geom" size="0.037" pos="0.288 -0.1665 0" material="wheel_mat"/>
+      <site name="imu_site"/>
+      <body name="lidar_body" pos="0 0 0.0994">
+        <geom name="lidar_housing_top" size="0.0278 0.0102" pos="0 0 0.0312" type="cylinder" material="lidar_mat"/>
+        <geom name="lidar_housing_base" size="0.0278 0.0278 0.0105" pos="0 0 0.0105" type="box" material="lidar_mat"/>
+        <site name="lidar_site-000" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        <frame quat="0.999962 0 0 0.00874989">
+          <site name="lidar_site-001" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.999847 0 0 0.0174991">
+          <site name="lidar_site-002" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.999655 0 0 0.026247">
+          <site name="lidar_site-003" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.999388 0 0 0.0349929">
+          <site name="lidar_site-004" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.999043 0 0 0.043736">
+          <site name="lidar_site-005" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.998622 0 0 0.0524759">
+          <site name="lidar_site-006" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.998125 0 0 0.0612117">
+          <site name="lidar_site-007" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.997551 0 0 0.0699428">
+          <site name="lidar_site-008" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.996901 0 0 0.0786686">
+          <site name="lidar_site-009" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.996174 0 0 0.0873884">
+          <site name="lidar_site-010" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.995372 0 0 0.0961015">
+          <site name="lidar_site-011" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.994493 0 0 0.104807">
+          <site name="lidar_site-012" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.993537 0 0 0.113505">
+          <site name="lidar_site-013" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.992506 0 0 0.122194">
+          <site name="lidar_site-014" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.991399 0 0 0.130873">
+          <site name="lidar_site-015" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.990216 0 0 0.139543">
+          <site name="lidar_site-016" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.988957 0 0 0.148202">
+          <site name="lidar_site-017" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.987622 0 0 0.15685">
+          <site name="lidar_site-018" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.986212 0 0 0.165485">
+          <site name="lidar_site-019" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.984727 0 0 0.174108">
+          <site name="lidar_site-020" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.983165 0 0 0.182718">
+          <site name="lidar_site-021" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.981529 0 0 0.191313">
+          <site name="lidar_site-022" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.979817 0 0 0.199894">
+          <site name="lidar_site-023" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.978031 0 0 0.20846">
+          <site name="lidar_site-024" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.976169 0 0 0.21701">
+          <site name="lidar_site-025" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.974233 0 0 0.225543">
+          <site name="lidar_site-026" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.972223 0 0 0.234058">
+          <site name="lidar_site-027" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.970137 0 0 0.242556">
+          <site name="lidar_site-028" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.967978 0 0 0.251036">
+          <site name="lidar_site-029" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.965744 0 0 0.259496">
+          <site name="lidar_site-030" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.963437 0 0 0.267936">
+          <site name="lidar_site-031" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.961055 0 0 0.276356">
+          <site name="lidar_site-032" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.958601 0 0 0.284754">
+          <site name="lidar_site-033" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.956072 0 0 0.293131">
+          <site name="lidar_site-034" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.953471 0 0 0.301485">
+          <site name="lidar_site-035" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.950796 0 0 0.309816">
+          <site name="lidar_site-036" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.948049 0 0 0.318124">
+          <site name="lidar_site-037" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.945229 0 0 0.326407">
+          <site name="lidar_site-038" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.942337 0 0 0.334665">
+          <site name="lidar_site-039" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.939373 0 0 0.342898">
+          <site name="lidar_site-040" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.936336 0 0 0.351104">
+          <site name="lidar_site-041" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.933228 0 0 0.359283">
+          <site name="lidar_site-042" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.930049 0 0 0.367435">
+          <site name="lidar_site-043" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.926798 0 0 0.375559">
+          <site name="lidar_site-044" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.923477 0 0 0.383654">
+          <site name="lidar_site-045" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.920085 0 0 0.39172">
+          <site name="lidar_site-046" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.916622 0 0 0.399755">
+          <site name="lidar_site-047" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.913089 0 0 0.40776">
+          <site name="lidar_site-048" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.909486 0 0 0.415734">
+          <site name="lidar_site-049" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.905814 0 0 0.423676">
+          <site name="lidar_site-050" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.902072 0 0 0.431586">
+          <site name="lidar_site-051" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.898261 0 0 0.439462">
+          <site name="lidar_site-052" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.894381 0 0 0.447305">
+          <site name="lidar_site-053" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.890433 0 0 0.455114">
+          <site name="lidar_site-054" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.886417 0 0 0.462888">
+          <site name="lidar_site-055" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.882333 0 0 0.470626">
+          <site name="lidar_site-056" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.878181 0 0 0.478328">
+          <site name="lidar_site-057" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.873962 0 0 0.485994">
+          <site name="lidar_site-058" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.869676 0 0 0.493622">
+          <site name="lidar_site-059" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.865324 0 0 0.501213">
+          <site name="lidar_site-060" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.860905 0 0 0.508765">
+          <site name="lidar_site-061" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.856421 0 0 0.516279">
+          <site name="lidar_site-062" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.85187 0 0 0.523752">
+          <site name="lidar_site-063" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.847255 0 0 0.531186">
+          <site name="lidar_site-064" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.842575 0 0 0.538579">
+          <site name="lidar_site-065" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.83783 0 0 0.545931">
+          <site name="lidar_site-066" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.833021 0 0 0.553241">
+          <site name="lidar_site-067" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.828148 0 0 0.560509">
+          <site name="lidar_site-068" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.823212 0 0 0.567734">
+          <site name="lidar_site-069" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.818213 0 0 0.574915">
+          <site name="lidar_site-070" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.813152 0 0 0.582052">
+          <site name="lidar_site-071" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.808028 0 0 0.589145">
+          <site name="lidar_site-072" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.802842 0 0 0.596192">
+          <site name="lidar_site-073" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.797594 0 0 0.603194">
+          <site name="lidar_site-074" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.792286 0 0 0.61015">
+          <site name="lidar_site-075" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.786917 0 0 0.617059">
+          <site name="lidar_site-076" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.781487 0 0 0.623921">
+          <site name="lidar_site-077" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.775998 0 0 0.630735">
+          <site name="lidar_site-078" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.77045 0 0 0.637501">
+          <site name="lidar_site-079" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.764842 0 0 0.644218">
+          <site name="lidar_site-080" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.759176 0 0 0.650885">
+          <site name="lidar_site-081" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.753452 0 0 0.657503">
+          <site name="lidar_site-082" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.74767 0 0 0.664071">
+          <site name="lidar_site-083" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.741831 0 0 0.670587">
+          <site name="lidar_site-084" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.735935 0 0 0.677052">
+          <site name="lidar_site-085" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.729982 0 0 0.683466">
+          <site name="lidar_site-086" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.723974 0 0 0.689827">
+          <site name="lidar_site-087" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.717911 0 0 0.696135">
+          <site name="lidar_site-088" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.711792 0 0 0.70239">
+          <site name="lidar_site-089" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.705619 0 0 0.708591">
+          <site name="lidar_site-090" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.699392 0 0 0.714738">
+          <site name="lidar_site-091" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.693111 0 0 0.720831">
+          <site name="lidar_site-092" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.686778 0 0 0.726868">
+          <site name="lidar_site-093" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.680391 0 0 0.732849">
+          <site name="lidar_site-094" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.673953 0 0 0.738774">
+          <site name="lidar_site-095" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.667463 0 0 0.744643">
+          <site name="lidar_site-096" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.660922 0 0 0.750455">
+          <site name="lidar_site-097" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.65433 0 0 0.756209">
+          <site name="lidar_site-098" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.647688 0 0 0.761905">
+          <site name="lidar_site-099" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.640997 0 0 0.767544">
+          <site name="lidar_site-100" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.634256 0 0 0.773123">
+          <site name="lidar_site-101" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.627467 0 0 0.778643">
+          <site name="lidar_site-102" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.62063 0 0 0.784103">
+          <site name="lidar_site-103" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.613746 0 0 0.789504">
+          <site name="lidar_site-104" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.606814 0 0 0.794844">
+          <site name="lidar_site-105" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.599836 0 0 0.800123">
+          <site name="lidar_site-106" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.592812 0 0 0.805341">
+          <site name="lidar_site-107" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.585743 0 0 0.810497">
+          <site name="lidar_site-108" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.578629 0 0 0.815591">
+          <site name="lidar_site-109" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.57147 0 0 0.820623">
+          <site name="lidar_site-110" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.564268 0 0 0.825592">
+          <site name="lidar_site-111" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.557023 0 0 0.830497">
+          <site name="lidar_site-112" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.549734 0 0 0.835339">
+          <site name="lidar_site-113" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.542404 0 0 0.840118">
+          <site name="lidar_site-114" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.535033 0 0 0.844831">
+          <site name="lidar_site-115" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.52762 0 0 0.849481">
+          <site name="lidar_site-116" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.520167 0 0 0.854065">
+          <site name="lidar_site-117" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.512674 0 0 0.858583">
+          <site name="lidar_site-118" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.505142 0 0 0.863036">
+          <site name="lidar_site-119" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.497571 0 0 0.867423">
+          <site name="lidar_site-120" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.489962 0 0 0.871744">
+          <site name="lidar_site-121" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.482316 0 0 0.875997">
+          <site name="lidar_site-122" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.474632 0 0 0.880184">
+          <site name="lidar_site-123" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.466913 0 0 0.884303">
+          <site name="lidar_site-124" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.459157 0 0 0.888355">
+          <site name="lidar_site-125" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.451367 0 0 0.892339">
+          <site name="lidar_site-126" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.443542 0 0 0.896254">
+          <site name="lidar_site-127" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.435682 0 0 0.9001">
+          <site name="lidar_site-128" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.42779 0 0 0.903878">
+          <site name="lidar_site-129" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.419865 0 0 0.907587">
+          <site name="lidar_site-130" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.411907 0 0 0.911226">
+          <site name="lidar_site-131" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.403919 0 0 0.914795">
+          <site name="lidar_site-132" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.395899 0 0 0.918294">
+          <site name="lidar_site-133" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.387849 0 0 0.921723">
+          <site name="lidar_site-134" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.379769 0 0 0.925081">
+          <site name="lidar_site-135" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.37166 0 0 0.928369">
+          <site name="lidar_site-136" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.363523 0 0 0.931585">
+          <site name="lidar_site-137" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.355357 0 0 0.934731">
+          <site name="lidar_site-138" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.347165 0 0 0.937804">
+          <site name="lidar_site-139" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.338946 0 0 0.940806">
+          <site name="lidar_site-140" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.330701 0 0 0.943736">
+          <site name="lidar_site-141" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.322431 0 0 0.946593">
+          <site name="lidar_site-142" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.314136 0 0 0.949378">
+          <site name="lidar_site-143" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.305817 0 0 0.95209">
+          <site name="lidar_site-144" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.297475 0 0 0.95473">
+          <site name="lidar_site-145" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.289109 0 0 0.957296">
+          <site name="lidar_site-146" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.280722 0 0 0.959789">
+          <site name="lidar_site-147" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.272313 0 0 0.962209">
+          <site name="lidar_site-148" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.263884 0 0 0.964555">
+          <site name="lidar_site-149" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.255434 0 0 0.966827">
+          <site name="lidar_site-150" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.246964 0 0 0.969025">
+          <site name="lidar_site-151" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.238476 0 0 0.971148">
+          <site name="lidar_site-152" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.229969 0 0 0.973198">
+          <site name="lidar_site-153" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.221445 0 0 0.975173">
+          <site name="lidar_site-154" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.212904 0 0 0.977073">
+          <site name="lidar_site-155" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.204347 0 0 0.978899">
+          <site name="lidar_site-156" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.195774 0 0 0.980649">
+          <site name="lidar_site-157" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.187186 0 0 0.982325">
+          <site name="lidar_site-158" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.178583 0 0 0.983925">
+          <site name="lidar_site-159" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.169967 0 0 0.98545">
+          <site name="lidar_site-160" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.161338 0 0 0.986899">
+          <site name="lidar_site-161" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.152697 0 0 0.988273">
+          <site name="lidar_site-162" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.144044 0 0 0.989571">
+          <site name="lidar_site-163" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.135379 0 0 0.990794">
+          <site name="lidar_site-164" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.126705 0 0 0.99194">
+          <site name="lidar_site-165" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.118021 0 0 0.993011">
+          <site name="lidar_site-166" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.109327 0 0 0.994006">
+          <site name="lidar_site-167" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.100626 0 0 0.994924">
+          <site name="lidar_site-168" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.0919164 0 0 0.995767">
+          <site name="lidar_site-169" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.0832 0 0 0.996533">
+          <site name="lidar_site-170" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.0744773 0 0 0.997223">
+          <site name="lidar_site-171" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.0657489 0 0 0.997836">
+          <site name="lidar_site-172" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.0570154 0 0 0.998373">
+          <site name="lidar_site-173" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.0482776 0 0 0.998834">
+          <site name="lidar_site-174" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.039536 0 0 0.999218">
+          <site name="lidar_site-175" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.0307915 0 0 0.999526">
+          <site name="lidar_site-176" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.0220445 0 0 0.999757">
+          <site name="lidar_site-177" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.0132959 0 0 0.999912">
+          <site name="lidar_site-178" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="0.00454631 0 0 0.99999">
+          <site name="lidar_site-179" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.00420366 0 0 0.999991">
+          <site name="lidar_site-180" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.0129533 0 0 0.999916">
+          <site name="lidar_site-181" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.021702 0 0 0.999764">
+          <site name="lidar_site-182" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.030449 0 0 0.999536">
+          <site name="lidar_site-183" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.0391936 0 0 0.999232">
+          <site name="lidar_site-184" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.0479353 0 0 0.99885">
+          <site name="lidar_site-185" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.0566733 0 0 0.998393">
+          <site name="lidar_site-186" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.0654069 0 0 0.997859">
+          <site name="lidar_site-187" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.0741356 0 0 0.997248">
+          <site name="lidar_site-188" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.0828586 0 0 0.996561">
+          <site name="lidar_site-189" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.0915752 0 0 0.995798">
+          <site name="lidar_site-190" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.100285 0 0 0.994959">
+          <site name="lidar_site-191" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.108987 0 0 0.994043">
+          <site name="lidar_site-192" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.11768 0 0 0.993052">
+          <site name="lidar_site-193" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.126365 0 0 0.991984">
+          <site name="lidar_site-194" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.13504 0 0 0.99084">
+          <site name="lidar_site-195" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.143704 0 0 0.989621">
+          <site name="lidar_site-196" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.152358 0 0 0.988325">
+          <site name="lidar_site-197" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.161 0 0 0.986954">
+          <site name="lidar_site-198" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.169629 0 0 0.985508">
+          <site name="lidar_site-199" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.178246 0 0 0.983986">
+          <site name="lidar_site-200" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.186849 0 0 0.982389">
+          <site name="lidar_site-201" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.195438 0 0 0.980716">
+          <site name="lidar_site-202" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.204011 0 0 0.978969">
+          <site name="lidar_site-203" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.212569 0 0 0.977146">
+          <site name="lidar_site-204" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.221111 0 0 0.975249">
+          <site name="lidar_site-205" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.229636 0 0 0.973277">
+          <site name="lidar_site-206" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.238143 0 0 0.97123">
+          <site name="lidar_site-207" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.246632 0 0 0.969109">
+          <site name="lidar_site-208" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.255102 0 0 0.966914">
+          <site name="lidar_site-209" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.263553 0 0 0.964645">
+          <site name="lidar_site-210" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.271984 0 0 0.962302">
+          <site name="lidar_site-211" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.280393 0 0 0.959885">
+          <site name="lidar_site-212" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.288781 0 0 0.957395">
+          <site name="lidar_site-213" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.297147 0 0 0.954832">
+          <site name="lidar_site-214" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.305491 0 0 0.952195">
+          <site name="lidar_site-215" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.313811 0 0 0.949486">
+          <site name="lidar_site-216" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.322106 0 0 0.946703">
+          <site name="lidar_site-217" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.330378 0 0 0.943849">
+          <site name="lidar_site-218" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.338624 0 0 0.940922">
+          <site name="lidar_site-219" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.346844 0 0 0.937923">
+          <site name="lidar_site-220" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.355037 0 0 0.934852">
+          <site name="lidar_site-221" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.363203 0 0 0.93171">
+          <site name="lidar_site-222" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.371342 0 0 0.928496">
+          <site name="lidar_site-223" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.379452 0 0 0.925212">
+          <site name="lidar_site-224" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.387533 0 0 0.921856">
+          <site name="lidar_site-225" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.395584 0 0 0.91843">
+          <site name="lidar_site-226" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.403605 0 0 0.914933">
+          <site name="lidar_site-227" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.411595 0 0 0.911367">
+          <site name="lidar_site-228" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.419554 0 0 0.90773">
+          <site name="lidar_site-229" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.42748 0 0 0.904025">
+          <site name="lidar_site-230" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.435374 0 0 0.90025">
+          <site name="lidar_site-231" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.443234 0 0 0.896406">
+          <site name="lidar_site-232" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.451061 0 0 0.892493">
+          <site name="lidar_site-233" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.458853 0 0 0.888512">
+          <site name="lidar_site-234" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.46661 0 0 0.884463">
+          <site name="lidar_site-235" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.474331 0 0 0.880347">
+          <site name="lidar_site-236" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.482016 0 0 0.876163">
+          <site name="lidar_site-237" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.489663 0 0 0.871912">
+          <site name="lidar_site-238" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.497274 0 0 0.867594">
+          <site name="lidar_site-239" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.504846 0 0 0.863209">
+          <site name="lidar_site-240" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.51238 0 0 0.858759">
+          <site name="lidar_site-241" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.519874 0 0 0.854243">
+          <site name="lidar_site-242" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.527329 0 0 0.849661">
+          <site name="lidar_site-243" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.534743 0 0 0.845015">
+          <site name="lidar_site-244" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.542116 0 0 0.840303">
+          <site name="lidar_site-245" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.549448 0 0 0.835528">
+          <site name="lidar_site-246" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.556738 0 0 0.830688">
+          <site name="lidar_site-247" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.563985 0 0 0.825785">
+          <site name="lidar_site-248" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.571189 0 0 0.820819">
+          <site name="lidar_site-249" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.578349 0 0 0.815789">
+          <site name="lidar_site-250" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.585465 0 0 0.810698">
+          <site name="lidar_site-251" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.592536 0 0 0.805544">
+          <site name="lidar_site-252" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.599562 0 0 0.800328">
+          <site name="lidar_site-253" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.606542 0 0 0.795052">
+          <site name="lidar_site-254" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.613475 0 0 0.789714">
+          <site name="lidar_site-255" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.620362 0 0 0.784316">
+          <site name="lidar_site-256" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.627201 0 0 0.778858">
+          <site name="lidar_site-257" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.633991 0 0 0.77334">
+          <site name="lidar_site-258" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.640734 0 0 0.767763">
+          <site name="lidar_site-259" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.647427 0 0 0.762127">
+          <site name="lidar_site-260" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.654071 0 0 0.756433">
+          <site name="lidar_site-261" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.660665 0 0 0.750681">
+          <site name="lidar_site-262" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.667208 0 0 0.744872">
+          <site name="lidar_site-263" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.6737 0 0 0.739005">
+          <site name="lidar_site-264" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.68014 0 0 0.733082">
+          <site name="lidar_site-265" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.686528 0 0 0.727103">
+          <site name="lidar_site-266" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.692864 0 0 0.721068">
+          <site name="lidar_site-267" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.699147 0 0 0.714978">
+          <site name="lidar_site-268" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.705376 0 0 0.708833">
+          <site name="lidar_site-269" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.711551 0 0 0.702634">
+          <site name="lidar_site-270" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.717672 0 0 0.696381">
+          <site name="lidar_site-271" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.723738 0 0 0.690075">
+          <site name="lidar_site-272" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.729748 0 0 0.683716">
+          <site name="lidar_site-273" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.735703 0 0 0.677305">
+          <site name="lidar_site-274" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.741601 0 0 0.670841">
+          <site name="lidar_site-275" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.747442 0 0 0.664327">
+          <site name="lidar_site-276" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.753226 0 0 0.657761">
+          <site name="lidar_site-277" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.758953 0 0 0.651145">
+          <site name="lidar_site-278" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.764621 0 0 0.64448">
+          <site name="lidar_site-279" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.770231 0 0 0.637765">
+          <site name="lidar_site-280" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.775782 0 0 0.631001">
+          <site name="lidar_site-281" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.781274 0 0 0.624189">
+          <site name="lidar_site-282" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.786705 0 0 0.617329">
+          <site name="lidar_site-283" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.792077 0 0 0.610422">
+          <site name="lidar_site-284" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.797388 0 0 0.603468">
+          <site name="lidar_site-285" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.802637 0 0 0.596467">
+          <site name="lidar_site-286" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.807826 0 0 0.589422">
+          <site name="lidar_site-287" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.812952 0 0 0.582331">
+          <site name="lidar_site-288" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.818016 0 0 0.575195">
+          <site name="lidar_site-289" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.823018 0 0 0.568016">
+          <site name="lidar_site-290" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.827956 0 0 0.560792">
+          <site name="lidar_site-291" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.832832 0 0 0.553526">
+          <site name="lidar_site-292" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.837643 0 0 0.546218">
+          <site name="lidar_site-293" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.84239 0 0 0.538868">
+          <site name="lidar_site-294" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.847073 0 0 0.531476">
+          <site name="lidar_site-295" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.851691 0 0 0.524044">
+          <site name="lidar_site-296" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.856244 0 0 0.516572">
+          <site name="lidar_site-297" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.860731 0 0 0.50906">
+          <site name="lidar_site-298" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.865152 0 0 0.501509">
+          <site name="lidar_site-299" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.869507 0 0 0.49392">
+          <site name="lidar_site-300" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.873796 0 0 0.486293">
+          <site name="lidar_site-301" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.878017 0 0 0.478629">
+          <site name="lidar_site-302" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.882172 0 0 0.470928">
+          <site name="lidar_site-303" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.886258 0 0 0.463191">
+          <site name="lidar_site-304" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.890277 0 0 0.455419">
+          <site name="lidar_site-305" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.894228 0 0 0.447612">
+          <site name="lidar_site-306" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.89811 0 0 0.43977">
+          <site name="lidar_site-307" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.901924 0 0 0.431895">
+          <site name="lidar_site-308" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.905668 0 0 0.423987">
+          <site name="lidar_site-309" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.909344 0 0 0.416046">
+          <site name="lidar_site-310" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.912949 0 0 0.408073">
+          <site name="lidar_site-311" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.916485 0 0 0.400069">
+          <site name="lidar_site-312" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.91995 0 0 0.392035">
+          <site name="lidar_site-313" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.923345 0 0 0.383971">
+          <site name="lidar_site-314" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.92667 0 0 0.375877">
+          <site name="lidar_site-315" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.929923 0 0 0.367754">
+          <site name="lidar_site-316" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.933105 0 0 0.359603">
+          <site name="lidar_site-317" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.936216 0 0 0.351425">
+          <site name="lidar_site-318" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.939255 0 0 0.34322">
+          <site name="lidar_site-319" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.942222 0 0 0.334988">
+          <site name="lidar_site-320" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.945117 0 0 0.326731">
+          <site name="lidar_site-321" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.94794 0 0 0.318449">
+          <site name="lidar_site-322" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.95069 0 0 0.310142">
+          <site name="lidar_site-323" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.953367 0 0 0.301812">
+          <site name="lidar_site-324" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.955972 0 0 0.293459">
+          <site name="lidar_site-325" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.958503 0 0 0.285083">
+          <site name="lidar_site-326" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.960961 0 0 0.276685">
+          <site name="lidar_site-327" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.963345 0 0 0.268266">
+          <site name="lidar_site-328" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.965655 0 0 0.259827">
+          <site name="lidar_site-329" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.967892 0 0 0.251367">
+          <site name="lidar_site-330" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.970054 0 0 0.242889">
+          <site name="lidar_site-331" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.972142 0 0 0.234392">
+          <site name="lidar_site-332" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.974156 0 0 0.225876">
+          <site name="lidar_site-333" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.976095 0 0 0.217344">
+          <site name="lidar_site-334" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.977959 0 0 0.208795">
+          <site name="lidar_site-335" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.979749 0 0 0.20023">
+          <site name="lidar_site-336" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.981463 0 0 0.19165">
+          <site name="lidar_site-337" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.983103 0 0 0.183055">
+          <site name="lidar_site-338" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.984667 0 0 0.174446">
+          <site name="lidar_site-339" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.986156 0 0 0.165823">
+          <site name="lidar_site-340" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.987569 0 0 0.157188">
+          <site name="lidar_site-341" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.988906 0 0 0.148541">
+          <site name="lidar_site-342" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.990168 0 0 0.139882">
+          <site name="lidar_site-343" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.991354 0 0 0.131213">
+          <site name="lidar_site-344" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.992464 0 0 0.122534">
+          <site name="lidar_site-345" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.993498 0 0 0.113845">
+          <site name="lidar_site-346" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.994457 0 0 0.105148">
+          <site name="lidar_site-347" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.995339 0 0 0.0964425">
+          <site name="lidar_site-348" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.996144 0 0 0.0877297">
+          <site name="lidar_site-349" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.996874 0 0 0.0790102">
+          <site name="lidar_site-350" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.997527 0 0 0.0702847">
+          <site name="lidar_site-351" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.998104 0 0 0.0615537">
+          <site name="lidar_site-352" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.998604 0 0 0.0528181">
+          <site name="lidar_site-353" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.999028 0 0 0.0440784">
+          <site name="lidar_site-354" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.999376 0 0 0.0353353">
+          <site name="lidar_site-355" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.999646 0 0 0.0265895">
+          <site name="lidar_site-356" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.999841 0 0 0.0178417">
+          <site name="lidar_site-357" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-0.999959 0 0 0.00909253">
+          <site name="lidar_site-358" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+        <frame quat="-1 0 0 0.000342654">
+          <site name="lidar_site-359" size="0.0002" pos="0 0 0.021" quat="0.707107 0 0.707107 0" rgba="1 0 0 0.2"/>
+        </frame>
+      </body>
+    </body>
+  </worldbody>
+
+  <sensor>
+    <velocimeter site="imu_site" name="body_lin_vel"/>
+    <gyro site="imu_site" name="body_ang_vel"/>
+    <rangefinder site="lidar_site-000" name="lidar_rangefinder-000"/>
+    <rangefinder site="lidar_site-001" name="lidar_rangefinder-001"/>
+    <rangefinder site="lidar_site-002" name="lidar_rangefinder-002"/>
+    <rangefinder site="lidar_site-003" name="lidar_rangefinder-003"/>
+    <rangefinder site="lidar_site-004" name="lidar_rangefinder-004"/>
+    <rangefinder site="lidar_site-005" name="lidar_rangefinder-005"/>
+    <rangefinder site="lidar_site-006" name="lidar_rangefinder-006"/>
+    <rangefinder site="lidar_site-007" name="lidar_rangefinder-007"/>
+    <rangefinder site="lidar_site-008" name="lidar_rangefinder-008"/>
+    <rangefinder site="lidar_site-009" name="lidar_rangefinder-009"/>
+    <rangefinder site="lidar_site-010" name="lidar_rangefinder-010"/>
+    <rangefinder site="lidar_site-011" name="lidar_rangefinder-011"/>
+    <rangefinder site="lidar_site-012" name="lidar_rangefinder-012"/>
+    <rangefinder site="lidar_site-013" name="lidar_rangefinder-013"/>
+    <rangefinder site="lidar_site-014" name="lidar_rangefinder-014"/>
+    <rangefinder site="lidar_site-015" name="lidar_rangefinder-015"/>
+    <rangefinder site="lidar_site-016" name="lidar_rangefinder-016"/>
+    <rangefinder site="lidar_site-017" name="lidar_rangefinder-017"/>
+    <rangefinder site="lidar_site-018" name="lidar_rangefinder-018"/>
+    <rangefinder site="lidar_site-019" name="lidar_rangefinder-019"/>
+    <rangefinder site="lidar_site-020" name="lidar_rangefinder-020"/>
+    <rangefinder site="lidar_site-021" name="lidar_rangefinder-021"/>
+    <rangefinder site="lidar_site-022" name="lidar_rangefinder-022"/>
+    <rangefinder site="lidar_site-023" name="lidar_rangefinder-023"/>
+    <rangefinder site="lidar_site-024" name="lidar_rangefinder-024"/>
+    <rangefinder site="lidar_site-025" name="lidar_rangefinder-025"/>
+    <rangefinder site="lidar_site-026" name="lidar_rangefinder-026"/>
+    <rangefinder site="lidar_site-027" name="lidar_rangefinder-027"/>
+    <rangefinder site="lidar_site-028" name="lidar_rangefinder-028"/>
+    <rangefinder site="lidar_site-029" name="lidar_rangefinder-029"/>
+    <rangefinder site="lidar_site-030" name="lidar_rangefinder-030"/>
+    <rangefinder site="lidar_site-031" name="lidar_rangefinder-031"/>
+    <rangefinder site="lidar_site-032" name="lidar_rangefinder-032"/>
+    <rangefinder site="lidar_site-033" name="lidar_rangefinder-033"/>
+    <rangefinder site="lidar_site-034" name="lidar_rangefinder-034"/>
+    <rangefinder site="lidar_site-035" name="lidar_rangefinder-035"/>
+    <rangefinder site="lidar_site-036" name="lidar_rangefinder-036"/>
+    <rangefinder site="lidar_site-037" name="lidar_rangefinder-037"/>
+    <rangefinder site="lidar_site-038" name="lidar_rangefinder-038"/>
+    <rangefinder site="lidar_site-039" name="lidar_rangefinder-039"/>
+    <rangefinder site="lidar_site-040" name="lidar_rangefinder-040"/>
+    <rangefinder site="lidar_site-041" name="lidar_rangefinder-041"/>
+    <rangefinder site="lidar_site-042" name="lidar_rangefinder-042"/>
+    <rangefinder site="lidar_site-043" name="lidar_rangefinder-043"/>
+    <rangefinder site="lidar_site-044" name="lidar_rangefinder-044"/>
+    <rangefinder site="lidar_site-045" name="lidar_rangefinder-045"/>
+    <rangefinder site="lidar_site-046" name="lidar_rangefinder-046"/>
+    <rangefinder site="lidar_site-047" name="lidar_rangefinder-047"/>
+    <rangefinder site="lidar_site-048" name="lidar_rangefinder-048"/>
+    <rangefinder site="lidar_site-049" name="lidar_rangefinder-049"/>
+    <rangefinder site="lidar_site-050" name="lidar_rangefinder-050"/>
+    <rangefinder site="lidar_site-051" name="lidar_rangefinder-051"/>
+    <rangefinder site="lidar_site-052" name="lidar_rangefinder-052"/>
+    <rangefinder site="lidar_site-053" name="lidar_rangefinder-053"/>
+    <rangefinder site="lidar_site-054" name="lidar_rangefinder-054"/>
+    <rangefinder site="lidar_site-055" name="lidar_rangefinder-055"/>
+    <rangefinder site="lidar_site-056" name="lidar_rangefinder-056"/>
+    <rangefinder site="lidar_site-057" name="lidar_rangefinder-057"/>
+    <rangefinder site="lidar_site-058" name="lidar_rangefinder-058"/>
+    <rangefinder site="lidar_site-059" name="lidar_rangefinder-059"/>
+    <rangefinder site="lidar_site-060" name="lidar_rangefinder-060"/>
+    <rangefinder site="lidar_site-061" name="lidar_rangefinder-061"/>
+    <rangefinder site="lidar_site-062" name="lidar_rangefinder-062"/>
+    <rangefinder site="lidar_site-063" name="lidar_rangefinder-063"/>
+    <rangefinder site="lidar_site-064" name="lidar_rangefinder-064"/>
+    <rangefinder site="lidar_site-065" name="lidar_rangefinder-065"/>
+    <rangefinder site="lidar_site-066" name="lidar_rangefinder-066"/>
+    <rangefinder site="lidar_site-067" name="lidar_rangefinder-067"/>
+    <rangefinder site="lidar_site-068" name="lidar_rangefinder-068"/>
+    <rangefinder site="lidar_site-069" name="lidar_rangefinder-069"/>
+    <rangefinder site="lidar_site-070" name="lidar_rangefinder-070"/>
+    <rangefinder site="lidar_site-071" name="lidar_rangefinder-071"/>
+    <rangefinder site="lidar_site-072" name="lidar_rangefinder-072"/>
+    <rangefinder site="lidar_site-073" name="lidar_rangefinder-073"/>
+    <rangefinder site="lidar_site-074" name="lidar_rangefinder-074"/>
+    <rangefinder site="lidar_site-075" name="lidar_rangefinder-075"/>
+    <rangefinder site="lidar_site-076" name="lidar_rangefinder-076"/>
+    <rangefinder site="lidar_site-077" name="lidar_rangefinder-077"/>
+    <rangefinder site="lidar_site-078" name="lidar_rangefinder-078"/>
+    <rangefinder site="lidar_site-079" name="lidar_rangefinder-079"/>
+    <rangefinder site="lidar_site-080" name="lidar_rangefinder-080"/>
+    <rangefinder site="lidar_site-081" name="lidar_rangefinder-081"/>
+    <rangefinder site="lidar_site-082" name="lidar_rangefinder-082"/>
+    <rangefinder site="lidar_site-083" name="lidar_rangefinder-083"/>
+    <rangefinder site="lidar_site-084" name="lidar_rangefinder-084"/>
+    <rangefinder site="lidar_site-085" name="lidar_rangefinder-085"/>
+    <rangefinder site="lidar_site-086" name="lidar_rangefinder-086"/>
+    <rangefinder site="lidar_site-087" name="lidar_rangefinder-087"/>
+    <rangefinder site="lidar_site-088" name="lidar_rangefinder-088"/>
+    <rangefinder site="lidar_site-089" name="lidar_rangefinder-089"/>
+    <rangefinder site="lidar_site-090" name="lidar_rangefinder-090"/>
+    <rangefinder site="lidar_site-091" name="lidar_rangefinder-091"/>
+    <rangefinder site="lidar_site-092" name="lidar_rangefinder-092"/>
+    <rangefinder site="lidar_site-093" name="lidar_rangefinder-093"/>
+    <rangefinder site="lidar_site-094" name="lidar_rangefinder-094"/>
+    <rangefinder site="lidar_site-095" name="lidar_rangefinder-095"/>
+    <rangefinder site="lidar_site-096" name="lidar_rangefinder-096"/>
+    <rangefinder site="lidar_site-097" name="lidar_rangefinder-097"/>
+    <rangefinder site="lidar_site-098" name="lidar_rangefinder-098"/>
+    <rangefinder site="lidar_site-099" name="lidar_rangefinder-099"/>
+    <rangefinder site="lidar_site-100" name="lidar_rangefinder-100"/>
+    <rangefinder site="lidar_site-101" name="lidar_rangefinder-101"/>
+    <rangefinder site="lidar_site-102" name="lidar_rangefinder-102"/>
+    <rangefinder site="lidar_site-103" name="lidar_rangefinder-103"/>
+    <rangefinder site="lidar_site-104" name="lidar_rangefinder-104"/>
+    <rangefinder site="lidar_site-105" name="lidar_rangefinder-105"/>
+    <rangefinder site="lidar_site-106" name="lidar_rangefinder-106"/>
+    <rangefinder site="lidar_site-107" name="lidar_rangefinder-107"/>
+    <rangefinder site="lidar_site-108" name="lidar_rangefinder-108"/>
+    <rangefinder site="lidar_site-109" name="lidar_rangefinder-109"/>
+    <rangefinder site="lidar_site-110" name="lidar_rangefinder-110"/>
+    <rangefinder site="lidar_site-111" name="lidar_rangefinder-111"/>
+    <rangefinder site="lidar_site-112" name="lidar_rangefinder-112"/>
+    <rangefinder site="lidar_site-113" name="lidar_rangefinder-113"/>
+    <rangefinder site="lidar_site-114" name="lidar_rangefinder-114"/>
+    <rangefinder site="lidar_site-115" name="lidar_rangefinder-115"/>
+    <rangefinder site="lidar_site-116" name="lidar_rangefinder-116"/>
+    <rangefinder site="lidar_site-117" name="lidar_rangefinder-117"/>
+    <rangefinder site="lidar_site-118" name="lidar_rangefinder-118"/>
+    <rangefinder site="lidar_site-119" name="lidar_rangefinder-119"/>
+    <rangefinder site="lidar_site-120" name="lidar_rangefinder-120"/>
+    <rangefinder site="lidar_site-121" name="lidar_rangefinder-121"/>
+    <rangefinder site="lidar_site-122" name="lidar_rangefinder-122"/>
+    <rangefinder site="lidar_site-123" name="lidar_rangefinder-123"/>
+    <rangefinder site="lidar_site-124" name="lidar_rangefinder-124"/>
+    <rangefinder site="lidar_site-125" name="lidar_rangefinder-125"/>
+    <rangefinder site="lidar_site-126" name="lidar_rangefinder-126"/>
+    <rangefinder site="lidar_site-127" name="lidar_rangefinder-127"/>
+    <rangefinder site="lidar_site-128" name="lidar_rangefinder-128"/>
+    <rangefinder site="lidar_site-129" name="lidar_rangefinder-129"/>
+    <rangefinder site="lidar_site-130" name="lidar_rangefinder-130"/>
+    <rangefinder site="lidar_site-131" name="lidar_rangefinder-131"/>
+    <rangefinder site="lidar_site-132" name="lidar_rangefinder-132"/>
+    <rangefinder site="lidar_site-133" name="lidar_rangefinder-133"/>
+    <rangefinder site="lidar_site-134" name="lidar_rangefinder-134"/>
+    <rangefinder site="lidar_site-135" name="lidar_rangefinder-135"/>
+    <rangefinder site="lidar_site-136" name="lidar_rangefinder-136"/>
+    <rangefinder site="lidar_site-137" name="lidar_rangefinder-137"/>
+    <rangefinder site="lidar_site-138" name="lidar_rangefinder-138"/>
+    <rangefinder site="lidar_site-139" name="lidar_rangefinder-139"/>
+    <rangefinder site="lidar_site-140" name="lidar_rangefinder-140"/>
+    <rangefinder site="lidar_site-141" name="lidar_rangefinder-141"/>
+    <rangefinder site="lidar_site-142" name="lidar_rangefinder-142"/>
+    <rangefinder site="lidar_site-143" name="lidar_rangefinder-143"/>
+    <rangefinder site="lidar_site-144" name="lidar_rangefinder-144"/>
+    <rangefinder site="lidar_site-145" name="lidar_rangefinder-145"/>
+    <rangefinder site="lidar_site-146" name="lidar_rangefinder-146"/>
+    <rangefinder site="lidar_site-147" name="lidar_rangefinder-147"/>
+    <rangefinder site="lidar_site-148" name="lidar_rangefinder-148"/>
+    <rangefinder site="lidar_site-149" name="lidar_rangefinder-149"/>
+    <rangefinder site="lidar_site-150" name="lidar_rangefinder-150"/>
+    <rangefinder site="lidar_site-151" name="lidar_rangefinder-151"/>
+    <rangefinder site="lidar_site-152" name="lidar_rangefinder-152"/>
+    <rangefinder site="lidar_site-153" name="lidar_rangefinder-153"/>
+    <rangefinder site="lidar_site-154" name="lidar_rangefinder-154"/>
+    <rangefinder site="lidar_site-155" name="lidar_rangefinder-155"/>
+    <rangefinder site="lidar_site-156" name="lidar_rangefinder-156"/>
+    <rangefinder site="lidar_site-157" name="lidar_rangefinder-157"/>
+    <rangefinder site="lidar_site-158" name="lidar_rangefinder-158"/>
+    <rangefinder site="lidar_site-159" name="lidar_rangefinder-159"/>
+    <rangefinder site="lidar_site-160" name="lidar_rangefinder-160"/>
+    <rangefinder site="lidar_site-161" name="lidar_rangefinder-161"/>
+    <rangefinder site="lidar_site-162" name="lidar_rangefinder-162"/>
+    <rangefinder site="lidar_site-163" name="lidar_rangefinder-163"/>
+    <rangefinder site="lidar_site-164" name="lidar_rangefinder-164"/>
+    <rangefinder site="lidar_site-165" name="lidar_rangefinder-165"/>
+    <rangefinder site="lidar_site-166" name="lidar_rangefinder-166"/>
+    <rangefinder site="lidar_site-167" name="lidar_rangefinder-167"/>
+    <rangefinder site="lidar_site-168" name="lidar_rangefinder-168"/>
+    <rangefinder site="lidar_site-169" name="lidar_rangefinder-169"/>
+    <rangefinder site="lidar_site-170" name="lidar_rangefinder-170"/>
+    <rangefinder site="lidar_site-171" name="lidar_rangefinder-171"/>
+    <rangefinder site="lidar_site-172" name="lidar_rangefinder-172"/>
+    <rangefinder site="lidar_site-173" name="lidar_rangefinder-173"/>
+    <rangefinder site="lidar_site-174" name="lidar_rangefinder-174"/>
+    <rangefinder site="lidar_site-175" name="lidar_rangefinder-175"/>
+    <rangefinder site="lidar_site-176" name="lidar_rangefinder-176"/>
+    <rangefinder site="lidar_site-177" name="lidar_rangefinder-177"/>
+    <rangefinder site="lidar_site-178" name="lidar_rangefinder-178"/>
+    <rangefinder site="lidar_site-179" name="lidar_rangefinder-179"/>
+    <rangefinder site="lidar_site-180" name="lidar_rangefinder-180"/>
+    <rangefinder site="lidar_site-181" name="lidar_rangefinder-181"/>
+    <rangefinder site="lidar_site-182" name="lidar_rangefinder-182"/>
+    <rangefinder site="lidar_site-183" name="lidar_rangefinder-183"/>
+    <rangefinder site="lidar_site-184" name="lidar_rangefinder-184"/>
+    <rangefinder site="lidar_site-185" name="lidar_rangefinder-185"/>
+    <rangefinder site="lidar_site-186" name="lidar_rangefinder-186"/>
+    <rangefinder site="lidar_site-187" name="lidar_rangefinder-187"/>
+    <rangefinder site="lidar_site-188" name="lidar_rangefinder-188"/>
+    <rangefinder site="lidar_site-189" name="lidar_rangefinder-189"/>
+    <rangefinder site="lidar_site-190" name="lidar_rangefinder-190"/>
+    <rangefinder site="lidar_site-191" name="lidar_rangefinder-191"/>
+    <rangefinder site="lidar_site-192" name="lidar_rangefinder-192"/>
+    <rangefinder site="lidar_site-193" name="lidar_rangefinder-193"/>
+    <rangefinder site="lidar_site-194" name="lidar_rangefinder-194"/>
+    <rangefinder site="lidar_site-195" name="lidar_rangefinder-195"/>
+    <rangefinder site="lidar_site-196" name="lidar_rangefinder-196"/>
+    <rangefinder site="lidar_site-197" name="lidar_rangefinder-197"/>
+    <rangefinder site="lidar_site-198" name="lidar_rangefinder-198"/>
+    <rangefinder site="lidar_site-199" name="lidar_rangefinder-199"/>
+    <rangefinder site="lidar_site-200" name="lidar_rangefinder-200"/>
+    <rangefinder site="lidar_site-201" name="lidar_rangefinder-201"/>
+    <rangefinder site="lidar_site-202" name="lidar_rangefinder-202"/>
+    <rangefinder site="lidar_site-203" name="lidar_rangefinder-203"/>
+    <rangefinder site="lidar_site-204" name="lidar_rangefinder-204"/>
+    <rangefinder site="lidar_site-205" name="lidar_rangefinder-205"/>
+    <rangefinder site="lidar_site-206" name="lidar_rangefinder-206"/>
+    <rangefinder site="lidar_site-207" name="lidar_rangefinder-207"/>
+    <rangefinder site="lidar_site-208" name="lidar_rangefinder-208"/>
+    <rangefinder site="lidar_site-209" name="lidar_rangefinder-209"/>
+    <rangefinder site="lidar_site-210" name="lidar_rangefinder-210"/>
+    <rangefinder site="lidar_site-211" name="lidar_rangefinder-211"/>
+    <rangefinder site="lidar_site-212" name="lidar_rangefinder-212"/>
+    <rangefinder site="lidar_site-213" name="lidar_rangefinder-213"/>
+    <rangefinder site="lidar_site-214" name="lidar_rangefinder-214"/>
+    <rangefinder site="lidar_site-215" name="lidar_rangefinder-215"/>
+    <rangefinder site="lidar_site-216" name="lidar_rangefinder-216"/>
+    <rangefinder site="lidar_site-217" name="lidar_rangefinder-217"/>
+    <rangefinder site="lidar_site-218" name="lidar_rangefinder-218"/>
+    <rangefinder site="lidar_site-219" name="lidar_rangefinder-219"/>
+    <rangefinder site="lidar_site-220" name="lidar_rangefinder-220"/>
+    <rangefinder site="lidar_site-221" name="lidar_rangefinder-221"/>
+    <rangefinder site="lidar_site-222" name="lidar_rangefinder-222"/>
+    <rangefinder site="lidar_site-223" name="lidar_rangefinder-223"/>
+    <rangefinder site="lidar_site-224" name="lidar_rangefinder-224"/>
+    <rangefinder site="lidar_site-225" name="lidar_rangefinder-225"/>
+    <rangefinder site="lidar_site-226" name="lidar_rangefinder-226"/>
+    <rangefinder site="lidar_site-227" name="lidar_rangefinder-227"/>
+    <rangefinder site="lidar_site-228" name="lidar_rangefinder-228"/>
+    <rangefinder site="lidar_site-229" name="lidar_rangefinder-229"/>
+    <rangefinder site="lidar_site-230" name="lidar_rangefinder-230"/>
+    <rangefinder site="lidar_site-231" name="lidar_rangefinder-231"/>
+    <rangefinder site="lidar_site-232" name="lidar_rangefinder-232"/>
+    <rangefinder site="lidar_site-233" name="lidar_rangefinder-233"/>
+    <rangefinder site="lidar_site-234" name="lidar_rangefinder-234"/>
+    <rangefinder site="lidar_site-235" name="lidar_rangefinder-235"/>
+    <rangefinder site="lidar_site-236" name="lidar_rangefinder-236"/>
+    <rangefinder site="lidar_site-237" name="lidar_rangefinder-237"/>
+    <rangefinder site="lidar_site-238" name="lidar_rangefinder-238"/>
+    <rangefinder site="lidar_site-239" name="lidar_rangefinder-239"/>
+    <rangefinder site="lidar_site-240" name="lidar_rangefinder-240"/>
+    <rangefinder site="lidar_site-241" name="lidar_rangefinder-241"/>
+    <rangefinder site="lidar_site-242" name="lidar_rangefinder-242"/>
+    <rangefinder site="lidar_site-243" name="lidar_rangefinder-243"/>
+    <rangefinder site="lidar_site-244" name="lidar_rangefinder-244"/>
+    <rangefinder site="lidar_site-245" name="lidar_rangefinder-245"/>
+    <rangefinder site="lidar_site-246" name="lidar_rangefinder-246"/>
+    <rangefinder site="lidar_site-247" name="lidar_rangefinder-247"/>
+    <rangefinder site="lidar_site-248" name="lidar_rangefinder-248"/>
+    <rangefinder site="lidar_site-249" name="lidar_rangefinder-249"/>
+    <rangefinder site="lidar_site-250" name="lidar_rangefinder-250"/>
+    <rangefinder site="lidar_site-251" name="lidar_rangefinder-251"/>
+    <rangefinder site="lidar_site-252" name="lidar_rangefinder-252"/>
+    <rangefinder site="lidar_site-253" name="lidar_rangefinder-253"/>
+    <rangefinder site="lidar_site-254" name="lidar_rangefinder-254"/>
+    <rangefinder site="lidar_site-255" name="lidar_rangefinder-255"/>
+    <rangefinder site="lidar_site-256" name="lidar_rangefinder-256"/>
+    <rangefinder site="lidar_site-257" name="lidar_rangefinder-257"/>
+    <rangefinder site="lidar_site-258" name="lidar_rangefinder-258"/>
+    <rangefinder site="lidar_site-259" name="lidar_rangefinder-259"/>
+    <rangefinder site="lidar_site-260" name="lidar_rangefinder-260"/>
+    <rangefinder site="lidar_site-261" name="lidar_rangefinder-261"/>
+    <rangefinder site="lidar_site-262" name="lidar_rangefinder-262"/>
+    <rangefinder site="lidar_site-263" name="lidar_rangefinder-263"/>
+    <rangefinder site="lidar_site-264" name="lidar_rangefinder-264"/>
+    <rangefinder site="lidar_site-265" name="lidar_rangefinder-265"/>
+    <rangefinder site="lidar_site-266" name="lidar_rangefinder-266"/>
+    <rangefinder site="lidar_site-267" name="lidar_rangefinder-267"/>
+    <rangefinder site="lidar_site-268" name="lidar_rangefinder-268"/>
+    <rangefinder site="lidar_site-269" name="lidar_rangefinder-269"/>
+    <rangefinder site="lidar_site-270" name="lidar_rangefinder-270"/>
+    <rangefinder site="lidar_site-271" name="lidar_rangefinder-271"/>
+    <rangefinder site="lidar_site-272" name="lidar_rangefinder-272"/>
+    <rangefinder site="lidar_site-273" name="lidar_rangefinder-273"/>
+    <rangefinder site="lidar_site-274" name="lidar_rangefinder-274"/>
+    <rangefinder site="lidar_site-275" name="lidar_rangefinder-275"/>
+    <rangefinder site="lidar_site-276" name="lidar_rangefinder-276"/>
+    <rangefinder site="lidar_site-277" name="lidar_rangefinder-277"/>
+    <rangefinder site="lidar_site-278" name="lidar_rangefinder-278"/>
+    <rangefinder site="lidar_site-279" name="lidar_rangefinder-279"/>
+    <rangefinder site="lidar_site-280" name="lidar_rangefinder-280"/>
+    <rangefinder site="lidar_site-281" name="lidar_rangefinder-281"/>
+    <rangefinder site="lidar_site-282" name="lidar_rangefinder-282"/>
+    <rangefinder site="lidar_site-283" name="lidar_rangefinder-283"/>
+    <rangefinder site="lidar_site-284" name="lidar_rangefinder-284"/>
+    <rangefinder site="lidar_site-285" name="lidar_rangefinder-285"/>
+    <rangefinder site="lidar_site-286" name="lidar_rangefinder-286"/>
+    <rangefinder site="lidar_site-287" name="lidar_rangefinder-287"/>
+    <rangefinder site="lidar_site-288" name="lidar_rangefinder-288"/>
+    <rangefinder site="lidar_site-289" name="lidar_rangefinder-289"/>
+    <rangefinder site="lidar_site-290" name="lidar_rangefinder-290"/>
+    <rangefinder site="lidar_site-291" name="lidar_rangefinder-291"/>
+    <rangefinder site="lidar_site-292" name="lidar_rangefinder-292"/>
+    <rangefinder site="lidar_site-293" name="lidar_rangefinder-293"/>
+    <rangefinder site="lidar_site-294" name="lidar_rangefinder-294"/>
+    <rangefinder site="lidar_site-295" name="lidar_rangefinder-295"/>
+    <rangefinder site="lidar_site-296" name="lidar_rangefinder-296"/>
+    <rangefinder site="lidar_site-297" name="lidar_rangefinder-297"/>
+    <rangefinder site="lidar_site-298" name="lidar_rangefinder-298"/>
+    <rangefinder site="lidar_site-299" name="lidar_rangefinder-299"/>
+    <rangefinder site="lidar_site-300" name="lidar_rangefinder-300"/>
+    <rangefinder site="lidar_site-301" name="lidar_rangefinder-301"/>
+    <rangefinder site="lidar_site-302" name="lidar_rangefinder-302"/>
+    <rangefinder site="lidar_site-303" name="lidar_rangefinder-303"/>
+    <rangefinder site="lidar_site-304" name="lidar_rangefinder-304"/>
+    <rangefinder site="lidar_site-305" name="lidar_rangefinder-305"/>
+    <rangefinder site="lidar_site-306" name="lidar_rangefinder-306"/>
+    <rangefinder site="lidar_site-307" name="lidar_rangefinder-307"/>
+    <rangefinder site="lidar_site-308" name="lidar_rangefinder-308"/>
+    <rangefinder site="lidar_site-309" name="lidar_rangefinder-309"/>
+    <rangefinder site="lidar_site-310" name="lidar_rangefinder-310"/>
+    <rangefinder site="lidar_site-311" name="lidar_rangefinder-311"/>
+    <rangefinder site="lidar_site-312" name="lidar_rangefinder-312"/>
+    <rangefinder site="lidar_site-313" name="lidar_rangefinder-313"/>
+    <rangefinder site="lidar_site-314" name="lidar_rangefinder-314"/>
+    <rangefinder site="lidar_site-315" name="lidar_rangefinder-315"/>
+    <rangefinder site="lidar_site-316" name="lidar_rangefinder-316"/>
+    <rangefinder site="lidar_site-317" name="lidar_rangefinder-317"/>
+    <rangefinder site="lidar_site-318" name="lidar_rangefinder-318"/>
+    <rangefinder site="lidar_site-319" name="lidar_rangefinder-319"/>
+    <rangefinder site="lidar_site-320" name="lidar_rangefinder-320"/>
+    <rangefinder site="lidar_site-321" name="lidar_rangefinder-321"/>
+    <rangefinder site="lidar_site-322" name="lidar_rangefinder-322"/>
+    <rangefinder site="lidar_site-323" name="lidar_rangefinder-323"/>
+    <rangefinder site="lidar_site-324" name="lidar_rangefinder-324"/>
+    <rangefinder site="lidar_site-325" name="lidar_rangefinder-325"/>
+    <rangefinder site="lidar_site-326" name="lidar_rangefinder-326"/>
+    <rangefinder site="lidar_site-327" name="lidar_rangefinder-327"/>
+    <rangefinder site="lidar_site-328" name="lidar_rangefinder-328"/>
+    <rangefinder site="lidar_site-329" name="lidar_rangefinder-329"/>
+    <rangefinder site="lidar_site-330" name="lidar_rangefinder-330"/>
+    <rangefinder site="lidar_site-331" name="lidar_rangefinder-331"/>
+    <rangefinder site="lidar_site-332" name="lidar_rangefinder-332"/>
+    <rangefinder site="lidar_site-333" name="lidar_rangefinder-333"/>
+    <rangefinder site="lidar_site-334" name="lidar_rangefinder-334"/>
+    <rangefinder site="lidar_site-335" name="lidar_rangefinder-335"/>
+    <rangefinder site="lidar_site-336" name="lidar_rangefinder-336"/>
+    <rangefinder site="lidar_site-337" name="lidar_rangefinder-337"/>
+    <rangefinder site="lidar_site-338" name="lidar_rangefinder-338"/>
+    <rangefinder site="lidar_site-339" name="lidar_rangefinder-339"/>
+    <rangefinder site="lidar_site-340" name="lidar_rangefinder-340"/>
+    <rangefinder site="lidar_site-341" name="lidar_rangefinder-341"/>
+    <rangefinder site="lidar_site-342" name="lidar_rangefinder-342"/>
+    <rangefinder site="lidar_site-343" name="lidar_rangefinder-343"/>
+    <rangefinder site="lidar_site-344" name="lidar_rangefinder-344"/>
+    <rangefinder site="lidar_site-345" name="lidar_rangefinder-345"/>
+    <rangefinder site="lidar_site-346" name="lidar_rangefinder-346"/>
+    <rangefinder site="lidar_site-347" name="lidar_rangefinder-347"/>
+    <rangefinder site="lidar_site-348" name="lidar_rangefinder-348"/>
+    <rangefinder site="lidar_site-349" name="lidar_rangefinder-349"/>
+    <rangefinder site="lidar_site-350" name="lidar_rangefinder-350"/>
+    <rangefinder site="lidar_site-351" name="lidar_rangefinder-351"/>
+    <rangefinder site="lidar_site-352" name="lidar_rangefinder-352"/>
+    <rangefinder site="lidar_site-353" name="lidar_rangefinder-353"/>
+    <rangefinder site="lidar_site-354" name="lidar_rangefinder-354"/>
+    <rangefinder site="lidar_site-355" name="lidar_rangefinder-355"/>
+    <rangefinder site="lidar_site-356" name="lidar_rangefinder-356"/>
+    <rangefinder site="lidar_site-357" name="lidar_rangefinder-357"/>
+    <rangefinder site="lidar_site-358" name="lidar_rangefinder-358"/>
+    <rangefinder site="lidar_site-359" name="lidar_rangefinder-359"/>
+  </sensor>
+</mujoco>
