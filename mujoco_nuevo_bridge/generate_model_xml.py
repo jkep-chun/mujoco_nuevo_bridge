@@ -41,8 +41,9 @@ xml_content = f"""
   <asset>
     <texture type="2d" colorspace="auto" name="grid" builtin="checker" rgb1="0.2 0.3 0.4" rgb2="0.3 0.4 0.5" width="128" height="128"/>
     <material name="grid_mat" texture="grid" texrepeat="3 3"/>
-    <material name="body_mat" rgba="0.2 0.5 0.8 1"/>
+    <material name="body_mat" rgba="0.5 0.5 0.5 1"/>
     <material name="wheel_mat" rgba="0.15 0.15 0.15 1"/>
+    <material name="lidar_mat" rgba="0.1 0.1 0.1 1"/>
   </asset>
 
   <worldbody>
@@ -52,24 +53,17 @@ xml_content = f"""
       <joint name="base_free" type="free"/>
       <geom name="chassis" size="{body_half_length:.4f} {body_half_width:.4f} {body_half_height:.4f}" pos="{body_half_length:.4f} 0 {wheel_diameter}" type="box" material="body_mat"/>
       <site name="imu_site"/>
-      <body name="left_wheel" pos="0 {half_wheel_base} 0">
-        <joint name="left_wheel_joint" axis="0 1 0"/>
-        <geom name="left_wheel_geom" size="{wheel_radius} {half_wheel_width}" euler="{(math.pi / 2):.4f} 0 0" type="cylinder" material="wheel_mat"/>
-      </body>
-      <body name="right_wheel" pos="0 -{half_wheel_base} 0">
-        <joint name="right_wheel_joint" axis="0 1 0"/>
-        <geom name="right_wheel_geom" size="{wheel_radius} {half_wheel_width}" euler="{(math.pi / 2):.4f} 0 0" type="cylinder" material="wheel_mat"/>
-      </body>
+      <geom name="left_wheel_geom" pos="0 {half_wheel_base} 0" size="{wheel_radius} {half_wheel_width}" euler="{(math.pi / 2):.4f} 0 0" type="cylinder" material="wheel_mat"/>
+      <geom name="right_wheel_geom" pos="0 -{half_wheel_base} 0" size="{wheel_radius} {half_wheel_width}" euler="{(math.pi / 2):.4f} 0 0" type="cylinder" material="wheel_mat"/>
+      <geom name="left_omni_geom" pos="{body_length:.4f} {half_wheel_base:.4f} 0" type="sphere" size="{wheel_radius}" material="wheel_mat"/>
+      <geom name="right_omni_geom" pos="{body_length:.4f} -{half_wheel_base:.4f} 0" type="sphere" size="{wheel_radius}" material="wheel_mat"/>
       <body name="lidar_body" pos="{lidar_body_x} {lidar_body_y} {lidar_body_z:.4f}">
-        <geom name="lidar_housing_top" type="cylinder" pos="0 0 {(lidar_base_height + lidar_half_top_height):.4f}" size="{lidar_half_length:.4f} {lidar_half_top_height:.4f}" rgba="0 0 0 0.7"/>
-        <geom name="lidar_housing_base" type="box" pos="0 0 {lidar_half_base_height:.4f}" size="{lidar_half_length:.4f} {lidar_half_length:.4f} {lidar_half_base_height:.4f}" rgba="0 0 0 0.7"/>
+        <geom name="lidar_housing_top" type="cylinder" pos="0 0 {(lidar_base_height + lidar_half_top_height):.4f}" size="{lidar_half_length:.4f} {lidar_half_top_height:.4f}" material="lidar_mat"/>
+        <geom name="lidar_housing_base" type="box" pos="0 0 {lidar_half_base_height:.4f}" size="{lidar_half_length:.4f} {lidar_half_length:.4f} {lidar_half_base_height:.4f}" material="lidar_mat"/>
         <replicate count="{nrays}" sep="-" offset="0 0 0" euler="0 0 {step_ang:.4f}">
             <site name="lidar_site" pos="0 0 {lidar_base_height}" zaxis="1 0 0" size="0.0002" rgba="1 0 0 0.2"/>
         </replicate>
       </body>
-    </body>
-    <body name="wall" pos="3 3 0.2">
-        <geom type="box" size="2 0.02 0.2" rgba="0 0.5 0.5 1"/>
     </body>
   </worldbody>
 
