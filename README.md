@@ -72,6 +72,7 @@ ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5, y: 0.0, z: 0.
 Run a simulation in a custom environment:
 
 ```bash
+colcon build --packages-select mujoco_nuevo_bridge
 ros2 run mujoco_nuevo_bridge mujoco_nuevo_bridge --ros-args -p env:="<env>.xml"
 ```
 
@@ -81,3 +82,4 @@ ros2 run mujoco_nuevo_bridge mujoco_nuevo_bridge --ros-args -p env:="<env>.xml"
     1. `/tag_detections`
     2. `/sensor_imu`
 - Support for dynamics
+- State data logging to .csv
