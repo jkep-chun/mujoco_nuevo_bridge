@@ -61,24 +61,49 @@ def _quat_to_yaw(qw: float, qx: float, qy: float, qz: float) -> float:
     return float(math.atan2(siny_cosp, cosy_cosp))
 
 
+def _load_model(robot_path: str, env_path: str | None) -> mujoco.MjModel:
+    if not env_path:
+        return mujoco.MjModel.from_xml_path(robot_path)
+
+    robot_spec = mujoco.MjSpec.from_file(robot_path)
+    env_spec = mujoco.MjSpec.from_file(env_path)
+
+    # Let the environment override the robot's floor geom and lighting.
+    if env_spec.geom("floor") is not None:
+        robot_floor = robot_spec.geom("floor")
+        if robot_floor is not None:
+            robot_spec.delete(robot_floor)
+
+    if env_spec.lights:
+        for light in list(robot_spec.lights):
+            robot_spec.delete(light)
+
+    frame = robot_spec.worldbody.add_frame()
+    robot_spec.attach(env_spec, frame=frame, prefix="env_", suffix="")
+    return robot_spec.compile()
+
+
 class MujocoNuevoBridge(Node):
     def __init__(self):
         super().__init__("mujoco_nuevo_bridge")
 
-        self.declare_parameter("model", "nuevo_robot.xml")
+        self.declare_parameter("robot", "robot.xml")
+        self.declare_parameter("env", "env_empty.xml")
         self.declare_parameter("cmd_timeout", 0.4)  # TODO: (MED) match with Arduino
         self.declare_parameter("button_hold_s", 0.2)
 
-        model_path = os.path.join(
+        models_dir = os.path.join(
             get_package_share_directory("mujoco_nuevo_bridge"),
             "models",
-            self.get_parameter("model").value
         )
+        robot_path = os.path.join(models_dir, self.get_parameter("robot").value)
+        env_name = str(self.get_parameter("env").value).strip()
+        env_path = os.path.join(models_dir, env_name) if env_name else None
         self.cmd_timeout = float(self.get_parameter("cmd_timeout").value)
         self.button_hold_s = float(self.get_parameter("button_hold_s").value)
 
         # Load MuJoCo model and data
-        self.model = mujoco.MjModel.from_xml_path(model_path)
+        self.model = _load_model(robot_path, env_path)
         self.data = mujoco.MjData(self.model)
         self.dt = self.model.opt.timestep
 
