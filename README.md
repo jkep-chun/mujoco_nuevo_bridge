@@ -54,11 +54,11 @@ The resultant files can be found in [`mujoco_nuevo_bridge/models/`](mujoco_nuevo
 #### Custom models
 
 Custom models can be made by changing parameters in [`robot/hardware_map.py`](../robot/robot/hardware_map.py), or making adjustments in [`make_robot.py`](mujoco_nuevo_bridge/make_robot.py) and [`make_environment.py`](mujoco_nuevo_bridge/make_environment.py).
-Regardless, the scripts must be run *within the container*:
+Regardless, the scripts must be run *within the container*, and assuming the current directory is the `ros2_ws/`:
 
 ```bash
-python3 ./mujoco_nuevo_bridge/make_robot.py 
-python3 ./mujoco_nuevo_bridge/make_environment.py 
+python3 src/mujoco_nuevo_bridge/mujoco_nuevo_bridge/make_robot.py 
+python3 src/mujoco_nuevo_bridge/mujoco_nuevo_bridge/make_environment.py 
 ```
 
 Then, rebuild the package, also within the container so that the generated .xmls are accessible there:
