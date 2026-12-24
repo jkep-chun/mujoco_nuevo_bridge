@@ -1,8 +1,7 @@
 # MuJoCo-NUEVO Bridge
 
 This package provides a bridge node to allow [Project-NUEVO](https://github.com/pochihh/Project-NUEVO) users to test navigation strategies in a simulated environment, MuJoCo.
-Also included is simulation of ROS2 'heartbeat' type messages expected from Arduino (as parsed by `bridge`).
-`mujoco_nuevo_bridge` simulates **kinematics only** (for now), and is meant primarily to assist tuning gains for `robot` navigation parameters.
+Only kinematics are simulated (for now); this is meant primarily to assist tuning gains for [`robot`](../robot/) navigation parameters.
 
 ## Prerequisites
 
@@ -11,12 +10,14 @@ Also included is simulation of ROS2 'heartbeat' type messages expected from Ardu
 
 ## Standalone installation & build
 
-**Install mujoco**
+**Install MuJoCo**
+
 ```bash
 pip install --break-system-packages mujoco
 ```
 
 **Build the package**
+
 ```bash
 colcon build
 ```
@@ -41,7 +42,7 @@ Subsequently, to enter:
 ros2_ws/docker/enter_ros2.sh sim
 ```
 
-### Generating a model (optional)
+### Generating a model (optional, Project-NUEVO users *only*)
 
 This package defines two components of a MuJoCo simulation:
 
@@ -52,8 +53,19 @@ The resultant files can be found in [`mujoco_nuevo_bridge/models/`](mujoco_nuevo
 
 #### Custom models
 
-Custom models can be made by changing parameters in `hardware_map.py` from the `robot` package in Project-NUEVO, or making adjustments in [`make_robot.py`](mujoco_nuevo_bridge/make_robot.py) and [`make_environment.py`](mujoco_nuevo_bridge/make_environment.py).
-In either case, run `python3 ./mujoco_nuevo_bridge/<corresponding script>` from *within the container* to generate the updated .xml.
+Custom models can be made by changing parameters in [`robot/hardware_map.py`](../robot/robot/hardware_map.py), or making adjustments in [`make_robot.py`](mujoco_nuevo_bridge/make_robot.py) and [`make_environment.py`](mujoco_nuevo_bridge/make_environment.py).
+Regardless, the scripts must be run *within the container*:
+
+```bash
+python3 ./mujoco_nuevo_bridge/make_robot.py 
+python3 ./mujoco_nuevo_bridge/make_environment.py 
+```
+
+Then, rebuild the package, also within the container so that the generated .xmls are accessible there:
+
+```bash
+colcon build --packages-select mujoco_nuevo_bridge
+```
 
 ### Running the simulation node
 
@@ -69,11 +81,10 @@ To verify it's working, publish velocity commands to see the simulation respond.
 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.2}}"
 ```
 
-Run a simulation in a custom environment:
+Run a simulation in a custom environment, e.g. `env_obs_corridor.xml`:
 
 ```bash
-colcon build --packages-select mujoco_nuevo_bridge
-ros2 run mujoco_nuevo_bridge mujoco_nuevo_bridge --ros-args -p env:="<env>.xml"
+ros2 run mujoco_nuevo_bridge mujoco_nuevo_bridge --ros-args -p env:="env_obs_corridor.xml"
 ```
 
 ## Future work
